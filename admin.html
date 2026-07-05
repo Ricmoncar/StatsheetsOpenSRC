@@ -419,7 +419,7 @@ function _esc(s) {
 // INIT
 // ════════════════════════════════════════════════════════════
 function initAdmin() {
-  db.collection('characters').onSnapshot(snap => {
+  db.collection('oss_characters').onSnapshot(snap => {
     characters = snap.docs.map(d => d.data()).sort((a, b) => {
       const ao = a.order != null ? a.order : (a.createdAt || 0);
       const bo = b.order != null ? b.order : (b.createdAt || 0);
@@ -561,7 +561,7 @@ function teSave() {
   if (!c) return;
   c.traits = [..._pending.traits];
   c.shimmyfulTraits = [...(_pending.shimmyfulTraits || [])];
-  db.collection('characters').doc(c.id).set(_strip(c))
+  db.collection('oss_characters').doc(c.id).set(_strip(c))
     .then(() => {
       _hasUnsavedChanges = false;
       const m = document.getElementById('te-msg');
@@ -601,7 +601,7 @@ function qsSave() {
     const v = parseInt(document.getElementById('qs-' + k)?.value);
     if (!isNaN(v) && v > 0) c.stats[k] = v;
   });
-  db.collection('characters').doc(c.id).set(_strip(c))
+  db.collection('oss_characters').doc(c.id).set(_strip(c))
     .then(() => notify('STATS SAVED: ' + (c.name || c.id), 'ok'))
     .catch(err => notify('SAVE FAILED: ' + err.message, 'err'));
 }
@@ -615,7 +615,7 @@ function renameChar() {
   const old = c.name;
   c.name = newName;
   _pending.name = newName;
-  db.collection('characters').doc(c.id).set(_strip(c))
+  db.collection('oss_characters').doc(c.id).set(_strip(c))
     .then(() => {
       renderCharList();
       notify('"' + old + '" → "' + newName + '"', 'ok');
@@ -632,7 +632,7 @@ function _batchWrite(updates, successMsg, statusId) {
   for (let i = 0; i < updates.length; i += LIMIT) chunks.push(updates.slice(i, i + LIMIT));
   const promises = chunks.map(chunk => {
     const batch = db.batch();
-    chunk.forEach(({ id, data }) => batch.set(db.collection('characters').doc(id), data));
+    chunk.forEach(({ id, data }) => batch.set(db.collection('oss_characters').doc(id), data));
     return batch.commit();
   });
   return Promise.all(promises)

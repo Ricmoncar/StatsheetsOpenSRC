@@ -552,7 +552,7 @@ async function compressToFit(file) {
 // ============================================================
 function initGallery() {
   if (!db) { notify('FIREBASE NOT CONNECTED', 'err'); return; }
-  db.collection('characters').orderBy('createdAt').onSnapshot(snap => {
+  db.collection('oss_characters').orderBy('createdAt').onSnapshot(snap => {
     _characters = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     renderCharGrid();
   }, err => console.error('chars error:', err));
@@ -610,8 +610,8 @@ function openGalleryModal(charId) {
 
   if (_galleryUnsub) { _galleryUnsub(); _galleryUnsub = null; }
 
-  _galleryUnsub = db.collection('characters').doc(charId)
-    .collection('gallery')
+  _galleryUnsub = db.collection('oss_characters').doc(charId)
+    .collection('oss_gallery')
     .orderBy('uploadedAt')
     .onSnapshot(snap => {
       _galleryImages = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -686,8 +686,8 @@ async function uploadFiles(files) {
       const dataUrl = await compressToFit(valid[i]);
       setProgress(true, 70);
       const id = genId();
-      await db.collection('characters').doc(_activeCharId)
-        .collection('gallery').doc(id).set({
+      await db.collection('oss_characters').doc(_activeCharId)
+        .collection('oss_gallery').doc(id).set({
           dataUrl,
           name: valid[i].name,
           uploadedAt: Date.now(),
@@ -744,8 +744,8 @@ function renameImage(e, imgId, currentName) {
     input.remove();
     if (save && newName !== currentName) {
       try {
-        await db.collection('characters').doc(_activeCharId)
-          .collection('gallery').doc(imgId).update({ name: newName || '' });
+        await db.collection('oss_characters').doc(_activeCharId)
+          .collection('oss_gallery').doc(imgId).update({ name: newName || '' });
         notify('RENAMED!', 'ok');
       } catch(err) {
         notify('RENAME FAILED: ' + err.message, 'err');
@@ -769,8 +769,8 @@ async function deleteImage(e, imgId) {
   const ok = await confirm2('DELETE THIS IMAGE?');
   if (!ok) return;
   try {
-    await db.collection('characters').doc(_activeCharId)
-      .collection('gallery').doc(imgId).delete();
+    await db.collection('oss_characters').doc(_activeCharId)
+      .collection('oss_gallery').doc(imgId).delete();
     notify('IMAGE DELETED', 'ok');
   } catch(e) {
     console.error('delete error:', e);

@@ -805,7 +805,7 @@ document.addEventListener('DOMContentLoaded', () => {
   _plSetupVolBar();
 
   /* Character listener */
-  _plDb.collection('characters').onSnapshot(snap => {
+  _plDb.collection('oss_characters').onSnapshot(snap => {
     _plChars = snap.docs
       .map(d => d.data())
       .filter(c => !c.isPlaceholder)
@@ -869,7 +869,7 @@ async function plSel(id) {
 
   /* Load playlist from Firestore */
   try {
-    const doc = await _plDb.collection('playlists').doc(id).get();
+    const doc = await _plDb.collection('oss_playlists').doc(id).get();
     _plData = doc.exists ? doc.data() : {
       title:       `${c.name||'Unknown'}'s Playlist`,
       description: '',
@@ -1409,7 +1409,7 @@ async function _plSaveNow() {
   clearTimeout(_plSaveT);
   if (!_plData || !_plSelId) return;
   try {
-    await _plDb.collection('playlists').doc(_plSelId).set({
+    await _plDb.collection('oss_playlists').doc(_plSelId).set({
       title:       _plData.title       || '',
       description: _plData.description || '',
       image:       _plData.image       || null,

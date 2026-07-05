@@ -1211,7 +1211,7 @@ let _nmtAnimFrame = null;
 function nmtInit() {
   if (!_nmtListening && typeof db !== 'undefined') {
     _nmtListening = true;
-    db.collection('nmt').onSnapshot(snap => {
+    db.collection('oss_nmt').onSnapshot(snap => {
       snap.docChanges().forEach(ch => {
         if (ch.type === 'removed') delete _nmtData[ch.doc.id];
         else _nmtData[ch.doc.id] = ch.doc.data();
@@ -1531,7 +1531,7 @@ function _nmtFlush() {
   if (!_nmtSel || typeof db === 'undefined') return;
   const d = _nmtData[_nmtSel];
   if (!d) return;
-  db.collection('nmt').doc(_nmtSel).set(d)
+  db.collection('oss_nmt').doc(_nmtSel).set(d)
     .then(() => {
       const el = document.getElementById('nmt-save-status');
       if (el) { el.innerHTML = _NMT_ICON_SAVED; el.className = 'nmt-save-status saved'; }
@@ -1551,7 +1551,7 @@ let _fhData = {}, _fhSel = null, _fhMode = 'view', _fhListening = false, _fhAnim
 function fhInit() {
   if (!_fhListening && typeof db !== 'undefined') {
     _fhListening = true;
-    db.collection('finalHour').onSnapshot(snap => {
+    db.collection('oss_finalHour').onSnapshot(snap => {
       snap.docChanges().forEach(ch => {
         if (ch.type === 'removed') delete _fhData[ch.doc.id];
         else _fhData[ch.doc.id] = ch.doc.data();
@@ -2194,7 +2194,7 @@ function _fhScheduleSave() {
 function _fhFlush() {
   if(!_fhSel||typeof db==='undefined')return;
   const d=_fhData[_fhSel]; if(!d)return;
-  db.collection('finalHour').doc(_fhSel).set(d)
+  db.collection('oss_finalHour').doc(_fhSel).set(d)
     .then(()=>{
       const el=document.getElementById('fh-save-status');
       if(el){el.innerHTML=_NMT_ICON_SAVED;el.className='nmt-save-status saved';}
@@ -2207,7 +2207,7 @@ function _fhScheduleSaveChar(charId) {
   window['_fhSaveTimer_'+charId]=setTimeout(()=>{
     if(typeof db==='undefined')return;
     const d=_fhData[charId]; if(!d)return;
-    db.collection('finalHour').doc(charId).set(d).catch(e=>console.error('FH save error',e));
+    db.collection('oss_finalHour').doc(charId).set(d).catch(e=>console.error('FH save error',e));
   },900);
 }
 
@@ -2219,7 +2219,7 @@ let _crtlData = {}, _crtlSel = null, _crtlMode = 'view', _crtlListening = false;
 function crtlInit() {
   if (!_crtlListening && typeof db !== 'undefined') {
     _crtlListening = true;
-    db.collection('crtl').onSnapshot(snap => {
+    db.collection('oss_crtl').onSnapshot(snap => {
       snap.docChanges().forEach(ch => {
         if (ch.type === 'removed') delete _crtlData[ch.doc.id];
         else _crtlData[ch.doc.id] = ch.doc.data();
@@ -2454,7 +2454,7 @@ function _crtlScheduleSave() {
 function _crtlFlush() {
   if (!_crtlSel || typeof db === 'undefined') return;
   const d = _crtlData[_crtlSel]; if (!d) return;
-  db.collection('crtl').doc(_crtlSel).set(d)
+  db.collection('oss_crtl').doc(_crtlSel).set(d)
     .then(()=>{
       const el = document.getElementById('crtl-save-status');
       if (el) { el.innerHTML = _NMT_ICON_SAVED; el.className = 'nmt-save-status saved'; }
@@ -2475,7 +2475,7 @@ const _FG_STAT_LBLS  = ['DAMAGE','SPEED','RANGE','COMBO'];
 function fgInit() {
   if (!_fgListening && typeof db!=='undefined') {
     _fgListening = true;
-    db.collection('beyondLimits').onSnapshot(snap=>{
+    db.collection('oss_beyondLimits').onSnapshot(snap=>{
       snap.docChanges().forEach(ch=>{
         if(ch.type==='removed') delete _fgData[ch.doc.id];
         else _fgData[ch.doc.id]=ch.doc.data();
@@ -2697,7 +2697,7 @@ function _fgScheduleSave(){
 function _fgFlush(){
   if(!_fgSel||typeof db==='undefined')return;
   const d=_fgData[_fgSel];if(!d)return;
-  db.collection('beyondLimits').doc(_fgSel).set(d)
+  db.collection('oss_beyondLimits').doc(_fgSel).set(d)
     .then(()=>{
       const el=document.getElementById('fg-save-status');
       if(el){el.innerHTML=_NMT_ICON_SAVED;el.className='nmt-save-status saved';}
@@ -2750,7 +2750,7 @@ function lolInit() {
   _lolEnsureItems(); // preload in background
   if (!_lolListening && typeof db !== 'undefined') {
     _lolListening = true;
-    db.collection('lol').onSnapshot(snap => {
+    db.collection('oss_lol').onSnapshot(snap => {
       snap.docChanges().forEach(ch => {
         if (ch.type === 'removed') delete _lolData[ch.doc.id];
         else _lolData[ch.doc.id] = ch.doc.data();
@@ -3263,7 +3263,7 @@ function _lolScheduleSave() {
 function _lolFlush() {
   if (!_lolSel || typeof db === 'undefined') return;
   const d = _lolData[_lolSel]; if (!d) return;
-  db.collection('lol').doc(_lolSel).set(d)
+  db.collection('oss_lol').doc(_lolSel).set(d)
     .then(() => {
       const el = document.getElementById('lol-save-status');
       if (el) { el.innerHTML = _NMT_ICON_SAVED; el.className = 'nmt-save-status saved'; }

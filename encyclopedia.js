@@ -208,7 +208,7 @@ function toggleMemChar(key) {
 // ── Firebase I/O ──────────────────────────────────────────
 function saveEncData() {
   if (!db) return;
-  db.collection('enc').doc('data').set(stripUndef({
+  db.collection('oss_enc').doc('data').set(stripUndef({
     places:   encPlaces,
     statuses: encStatuses,
     memories: encMemories,
@@ -220,7 +220,7 @@ function initFirestore() {
   if (!db) { renderLeft(); renderRight(); return; }
 
   // Characters (read-only)
-  db.collection('characters').onSnapshot(snap => {
+  db.collection('oss_characters').onSnapshot(snap => {
     encCharacters = snap.docs.map(d => d.data()).sort((a,b) => {
       const ao = a.order != null ? a.order : (a.createdAt || 0);
       const bo = b.order != null ? b.order : (b.createdAt || 0);
@@ -230,7 +230,7 @@ function initFirestore() {
   }, () => {});
 
   // Encyclopedia data
-  db.collection('enc').doc('data').onSnapshot(snap => {
+  db.collection('oss_enc').doc('data').onSnapshot(snap => {
     const d = snap.data() || {};
     encPlaces   = d.places   || [];
     encStatuses = (d.statuses || []).map(s => ({ ...s, folder: getStatusFolder(s) }));

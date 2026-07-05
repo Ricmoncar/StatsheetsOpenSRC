@@ -840,7 +840,7 @@ let _lbIdx  = 0;
 // ============================================================
 function initPage() {
   if (!db) { notify('FIREBASE NOT CONNECTED', 'err'); return; }
-  db.collection('characters').orderBy('createdAt').onSnapshot(snap => {
+  db.collection('oss_characters').orderBy('createdAt').onSnapshot(snap => {
     _characters = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     _charMap = {};
     _characters.forEach(c => { _charMap[c.id] = c; });
@@ -855,7 +855,7 @@ function initPage() {
     renderGallery();
   }, err => console.error('chars error:', err));
 
-  _reqUnsub = db.collection('art_requests').orderBy('createdAt', 'desc').onSnapshot(snap => {
+  _reqUnsub = db.collection('oss_art_requests').orderBy('createdAt', 'desc').onSnapshot(snap => {
     _requests = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     renderRequests();
   }, err => {
@@ -1033,7 +1033,7 @@ async function submitRequest() {
     const reqId = genId();
     const charIds = Array.from(_draftChars);
     const refCover = _draftRefs.length ? _draftRefs[0].thumb : '';
-    await db.collection('art_requests').doc(reqId).set({
+    await db.collection('oss_art_requests').doc(reqId).set({
       title, description: desc, charIds,
       completed: false,
       refCount: _draftRefs.length,
@@ -1042,8 +1042,8 @@ async function submitRequest() {
     });
     // add reference images to subcollection
     for (let i = 0; i < _draftRefs.length; i++) {
-      await db.collection('art_requests').doc(reqId)
-        .collection('images').doc(genId()).set({
+      await db.collection('oss_art_requests').doc(reqId)
+        .collection('oss_images').doc(genId()).set({
           dataUrl: _draftRefs[i].full, kind: 'ref', order: i, addedAt: Date.now(),
         });
     }
@@ -1082,8 +1082,8 @@ function openDetail(id) {
   document.getElementById('bk-detail-overlay').classList.add('open');
 
   if (_detailUnsub) { _detailUnsub(); _detailUnsub = null; }
-  _detailUnsub = db.collection('art_requests').doc(id)
-    .collection('images').orderBy('addedAt')
+  _detailUnsub = db.collection('oss_art_requests').doc(id)
+    .collection('oss_images').orderBy('addedAt')
     .onSnapshot(snap => {
       _detailImgs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       // keep meta fresh from the live list
@@ -1176,7 +1176,7 @@ async function toggleCompleted() {
   if (!_detailId || !_detailMeta) return;
   const newVal = !_detailMeta.completed;
   try {
-    await db.collection('art_requests').doc(_detailId).update({
+    await db.collection('oss_art_requests').doc(_detailId).update({
       completed: newVal,
       completedAt: newVal ? Date.now() : null,
     });
@@ -1207,13 +1207,13 @@ async function uploadResult(file) {
     // remove any previous result images
     const prev = _detailImgs.filter(i => i.kind === 'result');
     for (const p of prev) {
-      await db.collection('art_requests').doc(_detailId).collection('images').doc(p.id).delete();
+      await db.collection('oss_art_requests').doc(_detailId).collection('oss_images').doc(p.id).delete();
     }
-    await db.collection('art_requests').doc(_detailId)
-      .collection('images').doc(genId()).set({
+    await db.collection('oss_art_requests').doc(_detailId)
+      .collection('oss_images').doc(genId()).set({
         dataUrl: full, kind: 'result', addedAt: Date.now(),
       });
-    await db.collection('art_requests').doc(_detailId).update({ resultCover: thumb });
+    await db.collection('oss_art_requests').doc(_detailId).update({ resultCover: thumb });
     if (_detailMeta) _detailMeta.resultCover = thumb;
     if (bar) bar.style.width = '100%';
     notify('FINISHED ART UPLOADED!', 'ok');
@@ -1246,14 +1246,14 @@ async function uploadMoreRefs(files) {
       if (bar) bar.style.width = Math.round((i / valid.length) * 100) + '%';
       const full = await compressToFit(valid[i]);
       if (i === 0 && existing === 0) firstThumb = await makeThumb(valid[i]);
-      await db.collection('art_requests').doc(_detailId)
-        .collection('images').doc(genId()).set({
+      await db.collection('oss_art_requests').doc(_detailId)
+        .collection('oss_images').doc(genId()).set({
           dataUrl: full, kind: 'ref', order: existing + i, addedAt: Date.now(),
         });
     }
     const update = { refCount: existing + valid.length };
     if (firstThumb) update.refCover = firstThumb;
-    await db.collection('art_requests').doc(_detailId).update(update);
+    await db.collection('oss_art_requests').doc(_detailId).update(update);
     if (bar) bar.style.width = '100%';
     notify('REFERENCES ADDED!', 'ok');
   } catch (err) {
@@ -1271,11 +1271,11 @@ async function deleteRequest() {
   if (!ok) return;
   try {
     // delete image subdocs first
-    const imgs = await db.collection('art_requests').doc(_detailId).collection('images').get();
+    const imgs = await db.collection('oss_art_requests').doc(_detailId).collection('oss_images').get();
     const batch = db.batch();
     imgs.forEach(doc => batch.delete(doc.ref));
     await batch.commit();
-    await db.collection('art_requests').doc(_detailId).delete();
+    await db.collection('oss_art_requests').doc(_detailId).delete();
     notify('REQUEST DELETED', 'ok');
     closeDetail();
   } catch (err) {
@@ -1309,7 +1309,7 @@ function setView(v) {
 function initGallery() {
   if (!db) return;
   _galInit = true;
-  _galUnsub = db.collection('bk_gallery').orderBy('uploadedAt', 'desc').onSnapshot(snap => {
+  _galUnsub = db.collection('oss_bk_gallery').orderBy('uploadedAt', 'desc').onSnapshot(snap => {
     _galImages = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     renderGallery();
     if (document.getElementById('bk-galdet-overlay').classList.contains('open') && _galEditId)
@@ -1356,14 +1356,14 @@ async function syncImageToChars(imgId, data, oldIds, newIds) {
   const newS = new Set(newIds || []);
   for (const cid of newS) {
     if (oldS.has(cid)) continue;
-    await db.collection('characters').doc(cid).collection('gallery').doc(imgId).set({
+    await db.collection('oss_characters').doc(cid).collection('oss_gallery').doc(imgId).set({
       dataUrl: data.dataUrl, name: data.name || '', uploadedAt: data.uploadedAt || Date.now(),
       source: 'bkscorner', bkId: imgId,
     });
   }
   for (const cid of oldS) {
     if (newS.has(cid)) continue;
-    await db.collection('characters').doc(cid).collection('gallery').doc(imgId).delete().catch(() => {});
+    await db.collection('oss_characters').doc(cid).collection('oss_gallery').doc(imgId).delete().catch(() => {});
   }
 }
 
@@ -1431,7 +1431,7 @@ async function submitGalUpload() {
       const r = _galUpRefs[i];
       const id = genId();
       const ts = Date.now();
-      await db.collection('bk_gallery').doc(id).set({
+      await db.collection('oss_bk_gallery').doc(id).set({
         dataUrl: r.full, thumb: r.thumb, name: r.name || '',
         charIds: chars, uploadedAt: ts,
       });
@@ -1511,14 +1511,14 @@ async function saveGalDetail() {
   const oldIds = img.charIds || [];
   const newIds = Array.from(_galEditChars);
   try {
-    await db.collection('bk_gallery').doc(_galEditId).update({ name: newName, charIds: newIds });
+    await db.collection('oss_bk_gallery').doc(_galEditId).update({ name: newName, charIds: newIds });
     // sync link changes
     await syncImageToChars(_galEditId, { dataUrl: img.dataUrl, name: newName, uploadedAt: img.uploadedAt }, oldIds, newIds);
     // if name changed, update existing mirrors that stay linked
     const stay = newIds.filter(id => oldIds.includes(id));
     if (newName !== (img.name || '')) {
       for (const cid of stay) {
-        await db.collection('characters').doc(cid).collection('gallery').doc(_galEditId)
+        await db.collection('oss_characters').doc(cid).collection('oss_gallery').doc(_galEditId)
           .update({ name: newName }).catch(() => {});
       }
     }
@@ -1537,9 +1537,9 @@ async function deleteGalImage() {
   try {
     const ids = (img && img.charIds) || [];
     for (const cid of ids) {
-      await db.collection('characters').doc(cid).collection('gallery').doc(_galEditId).delete().catch(() => {});
+      await db.collection('oss_characters').doc(cid).collection('oss_gallery').doc(_galEditId).delete().catch(() => {});
     }
-    await db.collection('bk_gallery').doc(_galEditId).delete();
+    await db.collection('oss_bk_gallery').doc(_galEditId).delete();
     notify('IMAGE DELETED', 'ok');
     closeGalDetail();
   } catch (err) {

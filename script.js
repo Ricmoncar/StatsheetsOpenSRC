@@ -157,7 +157,7 @@ function saveData(charObj) {
   // Keep local array in sync optimistically
   const idx = characters.findIndex(x => x.id === c.id);
   if (idx >= 0) characters[idx] = c; else characters.push(c);
-  db.collection('characters').doc(c.id).set(_stripUndefined(c)).catch(err => {
+  db.collection('oss_characters').doc(c.id).set(_stripUndefined(c)).catch(err => {
     console.error('Firestore write error:', err);
     notify('SAVE FAILED', 'err');
   });
@@ -173,12 +173,12 @@ async function migrateLocalStorage() {
     if (!stored) return;
     const local = JSON.parse(stored);
     if (!local?.length) return;
-    const snap = await db.collection('characters').limit(1).get();
+    const snap = await db.collection('oss_characters').limit(1).get();
     if (!snap.empty) return; // Firestore already has data — skip
     const batch = db.batch();
     local.forEach((c, i) => {
       if (!c.createdAt) c.createdAt = Date.now() + i;
-      batch.set(db.collection('characters').doc(c.id), c);
+      batch.set(db.collection('oss_characters').doc(c.id), c);
     });
     await batch.commit();
     localStorage.removeItem(STORAGE_KEY);
@@ -2133,7 +2133,7 @@ function buildCharEntry(c, contextFolderId) {
     arr.forEach((ch, i) => { ch.order = i; });
     characters = arr;
     renderSidebar();
-    arr.forEach(ch => db.collection('characters').doc(ch.id).update({ order: ch.order, folderId: ch.folderId || null }).catch(() => { }));
+    arr.forEach(ch => db.collection('oss_characters').doc(ch.id).update({ order: ch.order, folderId: ch.folderId || null }).catch(() => { }));
   });
 
   return el;
@@ -2256,9 +2256,9 @@ function saveFolderModal() {
   const color = document.getElementById('folder-modal-color')?.value || '#4a9eff';
   if (!db) { closeFolderModal(); return; }
   if (_folderModalId) {
-    db.collection('folders').doc(_folderModalId).update({ name, color });
+    db.collection('oss_folders').doc(_folderModalId).update({ name, color });
   } else {
-    db.collection('folders').add({ name, color, collapsed: false, order: folders.length });
+    db.collection('oss_folders').add({ name, color, collapsed: false, order: folders.length });
   }
   closeFolderModal();
 }
@@ -2282,13 +2282,13 @@ function deleteFolder(folderId) {
     c.folderId = null;
     saveData(c);
   });
-  db.collection('folders').doc(folderId).delete();
+  db.collection('oss_folders').doc(folderId).delete();
 }
 
 function toggleFolder(folderId) {
   const f = folders.find(x => x.id === folderId);
   if (!f) return;
-  db.collection('folders').doc(folderId).update({ collapsed: !f.collapsed });
+  db.collection('oss_folders').doc(folderId).update({ collapsed: !f.collapsed });
 }
 
 function assignToFolder(charId, folderId) {
@@ -3624,7 +3624,7 @@ async function deleteChar(id) {
   renderSidebar();
   if (!characters.length) randomizeHeart();
   // Delete from Firestore (onSnapshot will confirm)
-  if (db) db.collection('characters').doc(id).delete().catch(err => {
+  if (db) db.collection('oss_characters').doc(id).delete().catch(err => {
     console.error('Firestore delete error:', err);
     notify('DELETE FAILED', 'err');
   });
@@ -3893,7 +3893,7 @@ const SR_SHAPES = ['circle','diamond','hexagon','triangle','star','teardrop','ro
 
 function srInit() {
   if (!db) return;
-  db.collection('enc').doc('data').onSnapshot(snap => {
+  db.collection('oss_enc').doc('data').onSnapshot(snap => {
     const d = snap.data() || {};
     _srStatuses = d.statuses || [];
     srUpdatePoolLabel();
@@ -4050,7 +4050,7 @@ function submitSuggestion() {
     votes: 0,
   };
 
-  db.collection('suggestions').add(doc)
+  db.collection('oss_suggestions').add(doc)
     .then(() => {
       ['sugg-name', 'sugg-desc', 'sugg-effect', 'sugg-submitter'].forEach(id => {
         const el = document.getElementById(id);
@@ -4076,7 +4076,7 @@ function voteSuggestion(id) {
   try { voted = JSON.parse(localStorage.getItem(VOTED_KEY)) || []; } catch { }
   if (voted.includes(id)) { notify('ALREADY VOTED', 'err'); return; }
 
-  db.collection('suggestions').doc(id).update({
+  db.collection('oss_suggestions').doc(id).update({
     votes: firebase.firestore.FieldValue.increment(1)
   }).then(() => {
     voted.push(id);
@@ -4093,7 +4093,7 @@ function loadSuggestions() {
   let voted = [];
   try { voted = JSON.parse(localStorage.getItem('sugg_voted_v1')) || []; } catch { }
 
-  db.collection('suggestions').orderBy('createdAt', 'desc').limit(40).get()
+  db.collection('oss_suggestions').orderBy('createdAt', 'desc').limit(40).get()
     .then(snap => {
       if (snap.empty) {
         list.innerHTML = '<div style="font-size:8px;color:#333;padding:8px 0;letter-spacing:1px;">NO SUGGESTIONS YET — BE THE FIRST.</div>';
@@ -4137,7 +4137,7 @@ function submitGeneralSuggestion() {
   const text = (document.getElementById('gen-sugg-text')?.value || '').trim();
   const status = document.getElementById('gen-sugg-status');
   if (!text) { if (status) status.textContent = 'WRITE SOMETHING FIRST.'; return; }
-  db.collection('general_suggestions').add({ text, createdAt: Date.now() })
+  db.collection('oss_general_suggestions').add({ text, createdAt: Date.now() })
     .then(() => {
       const el = document.getElementById('gen-sugg-text');
       if (el) el.value = '';
@@ -4155,7 +4155,7 @@ function loadGeneralSuggestions() {
   if (!db) return;
   const list = document.getElementById('gen-suggestion-list');
   if (!list) return;
-  db.collection('general_suggestions').orderBy('createdAt', 'desc').limit(20).get()
+  db.collection('oss_general_suggestions').orderBy('createdAt', 'desc').limit(20).get()
     .then(snap => {
       if (snap.empty) { list.innerHTML = '<div style="font-size:8px;color:#333;letter-spacing:1px;">NONE YET.</div>'; return; }
       list.innerHTML = '<div style="font-size:8px;color:#444;letter-spacing:2px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #1a1a1a;">RECENT</div>' +
@@ -7796,7 +7796,7 @@ const sidebarList = document.getElementById('char-list');
 if (sidebarList && db) {
   sidebarList.innerHTML = '<div style="padding:20px;font-size:8px;color:#444;text-align:center;letter-spacing:2px;">CONNECTING...</div>';
 
-  db.collection('characters').onSnapshot(snapshot => {
+  db.collection('oss_characters').onSnapshot(snapshot => {
     characters = snapshot.docs
       .map(d => _migrateCharacter(d.data()))
       .sort((a, b) => {
@@ -7862,7 +7862,7 @@ if (sidebarList && db) {
     notify('CONNECTION ERROR', 'err');
   });
 
-  db.collection('folders').orderBy('order').onSnapshot(snap => {
+  db.collection('oss_folders').orderBy('order').onSnapshot(snap => {
     folders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     renderSidebar();
   }, () => { });
@@ -8046,7 +8046,7 @@ function initTierList() {
   if (db) {
     // On utilities page there's no #char-list — spin up a dedicated characters listener.
     if (!document.getElementById('char-list')) {
-      db.collection('characters').onSnapshot(snap => {
+      db.collection('oss_characters').onSnapshot(snap => {
         characters = snap.docs.map(d => d.data()).sort((a, b) => {
           const ao = a.order != null ? a.order : (a.createdAt || 0);
           const bo = b.order != null ? b.order : (b.createdAt || 0);
@@ -8059,7 +8059,7 @@ function initTierList() {
       });
     }
     // Multi-list: listen to the whole tierlists collection
-    db.collection('tierlists').orderBy('createdAt').onSnapshot(snap => {
+    db.collection('oss_tierlists').orderBy('createdAt').onSnapshot(snap => {
       _tierLists = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       if (!_tierLists.length) { createTierList('MAIN'); return; }
       // Keep active id if still valid; otherwise default to first
@@ -8081,7 +8081,7 @@ function initTierList() {
 
 function saveTierList() {
   if (db && _activeTierListId) {
-    db.collection('tierlists').doc(_activeTierListId).update({
+    db.collection('oss_tierlists').doc(_activeTierListId).update({
       S: _tierData.S || [], A: _tierData.A || [], B: _tierData.B || [],
       C: _tierData.C || [], D: _tierData.D || [], F: _tierData.F || [],
     }).catch(err => console.error('TierList save:', err));
@@ -8092,7 +8092,7 @@ function saveTierList() {
 
 function createTierList(name) {
   if (!db) return;
-  const ref = db.collection('tierlists').doc();
+  const ref = db.collection('oss_tierlists').doc();
   _activeTierListId = ref.id;
   ref.set({ name: name.toUpperCase(), S: [], A: [], B: [], C: [], D: [], F: [], createdAt: Date.now() })
     .catch(err => console.error('Create tier list:', err));
@@ -8114,7 +8114,7 @@ async function deleteTierList(id) {
     const other = _tierLists.find(t => t.id !== id);
     if (other) switchTierList(other.id);
   }
-  db.collection('tierlists').doc(id).delete().catch(err => console.error('Delete tier list:', err));
+  db.collection('oss_tierlists').doc(id).delete().catch(err => console.error('Delete tier list:', err));
 }
 
 function promptNewTierList() {
@@ -8155,7 +8155,7 @@ function renameTierList(id, el) {
     const newName = el.textContent.trim().toUpperCase() || original;
     el.textContent = newName;
     if (db && newName !== original) {
-      db.collection('tierlists').doc(id).update({ name: newName }).catch(() => { });
+      db.collection('oss_tierlists').doc(id).update({ name: newName }).catch(() => { });
     }
   };
   el.addEventListener('blur', finish, { once: true });
@@ -9223,7 +9223,7 @@ function closeHeightChart() {
 function _hcSubscribe() {
   if (_hcUnsub) _hcUnsub();
   if (!db) return;
-  _hcUnsub = db.collection('heightchart').doc('main').onSnapshot(snap => {
+  _hcUnsub = db.collection('oss_heightchart').doc('main').onSnapshot(snap => {
     _hcData = snap.exists ? snap.data() : { entries: [] };
     if (!_hcData.entries) _hcData.entries = [];
     renderHeightChart();
@@ -9232,7 +9232,7 @@ function _hcSubscribe() {
 
 function _hcSave() {
   if (!db) return;
-  db.collection('heightchart').doc('main').set(_hcData).catch(e => console.error('HC save error', e));
+  db.collection('oss_heightchart').doc('main').set(_hcData).catch(e => console.error('HC save error', e));
 }
 
 function _hcDebounceSave() {
@@ -9916,7 +9916,7 @@ function openCharChat(charId) {
   // Set up realtime listener on this character's document
   if (_chatUnsub) { _chatUnsub(); _chatUnsub = null; }
   if (db) {
-    _chatUnsub = db.collection('characters').doc(charId).onSnapshot(snap => {
+    _chatUnsub = db.collection('oss_characters').doc(charId).onSnapshot(snap => {
       const data = snap.data() || {};
       _renderChatConvList(data.chats || {});
       _renderChatMessages(data.chats || {});
@@ -9947,7 +9947,7 @@ function setChatFilter(senderId) {
   // Re-render with new filter using latest data from DB
   if (!_chatRecipId) return;
   if (db) {
-    db.collection('characters').doc(_chatRecipId).get()
+    db.collection('oss_characters').doc(_chatRecipId).get()
       .then(snap => _renderChatMessages((snap.data() || {}).chats || {}))
       .catch(() => {
         const c = characters.find(x => x.id === _chatRecipId);
@@ -10038,13 +10038,13 @@ function sendChatMsg() {
   const msg = { text, ts: Date.now() };
 
   // Use arrayUnion for atomic append — won't clobber other senders' messages
-  db.collection('characters').doc(_chatRecipId).update({
+  db.collection('oss_characters').doc(_chatRecipId).update({
     [`chats.${senderId}`]: firebase.firestore.FieldValue.arrayUnion(msg)
   }).catch(() => {
     // Field doesn't exist yet — fall back to merge update
     const recip    = characters.find(c => c.id === _chatRecipId);
     const existing = recip?.chats?.[senderId] || [];
-    db.collection('characters').doc(_chatRecipId).update({
+    db.collection('oss_characters').doc(_chatRecipId).update({
       chats: { ...(recip?.chats || {}), [senderId]: [...existing, msg] }
     });
   });
