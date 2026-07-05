@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STATSHEETS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=65">
+</head>
+
+<body>
+
+  <!-- Custom cursor: pixel arrow -->
+  <div id="cursor">
+    <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" style="width:20px;height:20px;">
+      <polygon points="2,1 2,17 6,13 9,19 12,17 9,11 15,11" fill="white" />
+      <polygon points="2,1 2,17 6,13 9,19 12,17 9,11 15,11" fill="none" stroke="black" stroke-width="1.5"
+        stroke-linejoin="round" />
+    </svg>
+  </div>
+
+  <div id="notif"></div>
+
+  <!-- MOBILE TOP BAR (hidden on desktop via CSS) -->
+  <div id="mobile-topbar">
+    <button id="mobile-menu-btn" onclick="toggleDrawer()" aria-label="Menu">
+      <svg width="18" height="13" viewBox="0 0 18 13" fill="currentColor">
+        <rect width="18" height="2.5" rx="1.2"/>
+        <rect y="5.25" width="18" height="2.5" rx="1.2"/>
+        <rect y="10.5" width="18" height="2.5" rx="1.2"/>
+      </svg>
+    </button>
+    <div id="mobile-char-name">STATSHEETS</div>
+    <button class="btn sm accent" onclick="showEditor(null)">+ NEW</button>
+  </div>
+  <div id="mobile-backdrop" onclick="closeDrawer()"></div>
+
+  <!-- Character right-click context menu -->
+  <div id="char-context-menu" onclick="event.stopPropagation()">
+    <div class="ctx-item" id="ctx-edit" onclick="ctxEdit()">&#9998;&nbsp; EDIT</div>
+    <div class="ctx-item" id="ctx-duplicate" onclick="ctxDuplicate()">&#10064;&nbsp; DUPLICATE</div>
+    <div class="ctx-separator"></div>
+    <div class="ctx-item danger" id="ctx-delete" onclick="ctxDelete()">&#x2715;&nbsp; DELETE</div>
+    <div id="ctx-folder-section">
+      <div class="ctx-separator"></div>
+      <div class="ctx-item ctx-section-label">MOVE TO FOLDER</div>
+      <div id="ctx-folder-list"></div>
+    </div>
+  </div>
+
+  <!-- Roll History Modal -->
+  <div id="roll-history-overlay" onclick="closeRollHistory()"></div>
+  <div id="roll-history-modal">
+    <div class="panel-title" style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #222;">
+      <span>ROLL HISTORY</span>
+      <button class="btn icon-btn" onclick="closeRollHistory()">&times;</button>
+    </div>
+    <div id="cv-roll-history" style="max-height:60vh;overflow-y:auto;"></div>
+  </div>
+
+  <!-- Compare Modal -->
+  <div id="compare-modal-overlay" onclick="closeCompare()"></div>
+  <div id="compare-modal">
+    <div class="panel-title" style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #222;">
+      <span>COMPARE CHARACTERS</span>
+      <button class="btn icon-btn" onclick="closeCompare()">&times;</button>
+    </div>
+    <div style="padding:16px;display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;gap:8px;align-items:center;">
+        <select id="compare-sel-a" onchange="renderCompare()" style="flex:1;background:#111;color:#eee;border:1px solid #333;font-family:inherit;font-size:8px;padding:5px;letter-spacing:1px;"></select>
+        <span style="font-size:8px;color:#444;">VS</span>
+        <select id="compare-sel-b" onchange="renderCompare()" style="flex:1;background:#111;color:#eee;border:1px solid #333;font-family:inherit;font-size:8px;padding:5px;letter-spacing:1px;"></select>
+      </div>
+      <div id="compare-content"></div>
+    </div>
+  </div>
+
+  <!-- Folder Modal -->
+  <div id="folder-modal-overlay" onclick="closeFolderModal()"></div>
+  <div id="folder-modal">
+    <div class="panel-title">
+      <span id="folder-modal-title">NEW FOLDER</span>
+      <button class="btn icon-btn" onclick="closeFolderModal()">&times;</button>
+    </div>
+    <div id="folder-modal-body">
+      <div class="field">
+        <label>NAME</label>
+        <input type="text" id="folder-modal-name" placeholder="Folder name..." maxlength="30"/>
+      </div>
+      <div class="field">
+        <label>COLOR</label>
+        <div id="folder-color-swatches">
+          <div class="folder-swatch" data-color="#4a9eff" style="background:#4a9eff;" onclick="pickFolderSwatch(this)"></div>
+          <div class="folder-swatch" data-color="#ff4a4a" style="background:#ff4a4a;" onclick="pickFolderSwatch(this)"></div>
+          <div class="folder-swatch" data-color="#4aff9e" style="background:#4aff9e;" onclick="pickFolderSwatch(this)"></div>
+          <div class="folder-swatch" data-color="#ffcc4a" style="background:#ffcc4a;" onclick="pickFolderSwatch(this)"></div>
+          <div class="folder-swatch" data-color="#cc4aff" style="background:#cc4aff;" onclick="pickFolderSwatch(this)"></div>
+          <div class="folder-swatch" data-color="#ff884a" style="background:#ff884a;" onclick="pickFolderSwatch(this)"></div>
+          <div class="folder-swatch" data-color="#4affee" style="background:#4affee;" onclick="pickFolderSwatch(this)"></div>
+          <div class="folder-swatch" data-color="#ff4a88" style="background:#ff4a88;" onclick="pickFolderSwatch(this)"></div>
+          <div class="folder-swatch" data-color="#ffffff" style="background:#ffffff;" onclick="pickFolderSwatch(this)"></div>
+        </div>
+        <input type="color" id="folder-modal-color" value="#4a9eff" style="margin-top:8px;width:100%;height:26px;cursor:pointer;border:1px solid #333;background:#111;" oninput="updateFolderSwatches(this.value)"/>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn accent" onclick="saveFolderModal()">SAVE</button>
+        <button class="btn" onclick="closeFolderModal()">CANCEL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm dialog -->
+  <div id="confirm-overlay">
+    <div id="confirm-box">
+      <p id="confirm-msg"></p>
+      <div id="confirm-btns">
+        <button class="btn danger" id="confirm-yes">YES</button>
+        <button class="btn" id="confirm-no">NO</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDITOR BACKGROUND PATTERN -->
+  <canvas id="editor-pattern-canvas"
+    style="position:fixed; inset:0; z-index:0; pointer-events:none; opacity:0.1; display:none;"></canvas>
+
+
+  <div id="app">
+    <header id="header">
+      <div id="logo">STAT<span>SHEETS</span></div>
+      <div id="header-btns">
+        <button class="btn accent" onclick="location.href='utilities.html'">UTILITIES</button>
+        <button class="btn accent" onclick="location.href='gallery.html'">GALLERY</button>
+        <button class="btn accent" onclick="location.href='encyclopedia.html'">ENCYCLOPÆDIA</button>
+        <button class="btn accent" onclick="location.href='playlists.html'">♪ PLAYLISTS</button>
+        <button class="btn accent" onclick="location.href='bkscorner.html'">BK'S CORNER</button>
+        <button class="btn accent" onclick="location.href='baddie.html'">SPIN A BADDIE</button>
+        <button class="btn js-perf-btn" id="perf-toggle-btn" onclick="togglePerfMode()" title="Performance mode: turn off heavy animated backgrounds & custom cursors if the site lags.">⚡ PERF</button>
+        <button class="btn accent" onclick="showEditor(null)">+ NEW CHARACTER</button>
+        <!-- Sound controls -->
+        <div id="sfx-ctrl-wrap">
+          <button id="sfx-ctrl-btn" onclick="toggleSfxPanel()" title="Sound effects">
+            <svg id="sfx-icon" width="13" height="13" viewBox="0 0 13 13" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <polygon points="1,4 4,4 7,1 7,12 4,9 1,9" fill="currentColor"/>
+              <path id="sfx-wave1" d="M8.5 4.5 C9.5 5.2 9.5 7.8 8.5 8.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+              <path id="sfx-wave2" d="M10 3 C12 4.5 12 8.5 10 10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+            </svg>
+          </button>
+          <div id="sfx-panel">
+            <div class="sfx-panel-label">SOUND EFFECTS</div>
+            <div class="sfx-row">
+              <button id="sfx-mute-btn" onclick="toggleSfxMute()" title="Mute / Unmute">🔊</button>
+              <input type="range" id="sfx-vol-slider" min="0" max="100" value="100"
+                     oninput="setSfxVolume(+this.value)" title="Volume" />
+              <span id="sfx-vol-label">100</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div id="main">
+      <nav id="sidebar">
+        <div id="sidebar-title">
+          <span>// CHARACTERS</span>
+          <button class="btn icon-btn" onclick="openFolderModal(null)" title="New folder" style="margin-left:auto; float:right; font-size:8px; padding:2px 6px;">+</button>
+        </div>
+        <div id="sidebar-search-wrap">
+          <input type="text" id="sidebar-search" placeholder="SEARCH..." autocomplete="off" oninput="filterSidebar(this.value)"/>
+        </div>
+        <div id="char-list"></div>
+        <div id="sidebar-footer">
+          <button class="btn sm" onclick="location.href='utilities.html'">
+            <svg width="10" height="10" viewBox="0 0 10 10" style="vertical-align:middle;margin-right:5px;"><rect x="1" y="5" width="3" height="4" fill="currentColor"/><rect x="4" y="3" width="3" height="6" fill="currentColor"/><rect x="7" y="1" width="2" height="8" fill="currentColor"/></svg>
+            UTILITIES
+          </button>
+          <button class="btn sm" onclick="location.href='encyclopedia.html'" style="margin-top:4px;">✦ ENCYCLOPÆDIA</button>
+          <button class="btn sm" onclick="location.href='playlists.html'" style="margin-top:4px;">♪ PLAYLISTS</button>
+          <button class="btn sm" onclick="location.href='bkscorner.html'" style="margin-top:4px;">BK'S CORNER</button>
+          <button class="btn sm" onclick="location.href='baddie.html'" style="margin-top:4px;">SPIN A BADDIE</button>
+          <button class="btn sm js-perf-btn" onclick="togglePerfMode()" style="margin-top:4px;" title="Turn off heavy animated backgrounds & custom cursors if the site lags.">⚡ PERF</button>
+        </div>
+      </nav>
+
+      <main id="content">
+        <canvas id="pattern-canvas"></canvas>
+
+        <div id="empty-state">
+          <!-- Pixel heart SVG, no emoji -->
+          <div class="empty-heart" id="empty-heart-container">
+            <svg id="empty-heart-svg" viewBox="0 0 40 36" width="140" height="126" xmlns="http://www.w3.org/2000/svg"
+              style="image-rendering:pixelated;">
+              <defs>
+                <linearGradient id="split-soul" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="40" y2="0">
+                  <stop offset="50%" stop-color="#0080ff" />
+                  <stop offset="50%" stop-color="#ff8000" />
+                </linearGradient>
+                <clipPath id="heart-clip">
+                  <rect x="4" y="0" width="12" height="4" />
+                  <rect x="24" y="0" width="12" height="4" />
+                  <rect x="0" y="4" width="18" height="4" />
+                  <rect x="22" y="4" width="18" height="4" />
+                  <rect x="0" y="8" width="40" height="4" />
+                  <rect x="0" y="12" width="40" height="4" />
+                  <rect x="2" y="16" width="36" height="4" />
+                  <rect x="4" y="20" width="32" height="4" />
+                  <rect x="8" y="24" width="24" height="4" />
+                  <rect x="12" y="28" width="16" height="4" />
+                  <rect x="16" y="32" width="8" height="4" />
+                </clipPath>
+              </defs>
+              <!-- Solid heart group: fill attr controls all rects -->
+              <g id="heart-solid" fill="#ff0000">
+                <rect x="4" y="0" width="12" height="4" />
+                <rect x="24" y="0" width="12" height="4" />
+                <rect x="0" y="4" width="18" height="4" />
+                <rect x="22" y="4" width="18" height="4" />
+                <rect x="0" y="8" width="40" height="4" />
+                <rect x="0" y="12" width="40" height="4" />
+                <rect x="2" y="16" width="36" height="4" />
+                <rect x="4" y="20" width="32" height="4" />
+                <rect x="8" y="24" width="24" height="4" />
+                <rect x="12" y="28" width="16" height="4" />
+                <rect x="16" y="32" width="8" height="4" />
+              </g>
+              <!-- Split-soul overlay (hidden by default) -->
+              <rect id="heart-split-overlay" x="0" y="0" width="40" height="36" fill="url(#split-soul)"
+                clip-path="url(#heart-clip)" style="display:none" />
+            </svg>
+          </div>
+          <div class="empty-title" style="font-size:18px">NO CHARACTERS YET</div>
+          <div class="empty-sub" style="font-size:11px">-- SELECT NEW CHARACTER --</div>
+          <button class="btn accent" onclick="showEditor(null)" style="padding: 12px 24px; font-size: 11px;">+ NEW
+            CHARACTER</button>
+        </div>
+
+
+        <!-- CHARACTER VIEW -->
+        <div id="char-view" style="position:relative;z-index:1;">
+          <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchTab('stats',this)">
+              <svg width="10" height="10" viewBox="0 0 10 10" style="margin-right:5px;vertical-align:middle;">
+                <rect x="0" y="7" width="2" height="3" fill="currentColor" />
+                <rect x="3" y="4" width="2" height="6" fill="currentColor" />
+                <rect x="6" y="1" width="2" height="9" fill="currentColor" />
+                <rect x="9" y="0" width="1" height="10" fill="currentColor" />
+              </svg>
+              STATS
+            </button>
+            <button class="tab-btn" onclick="switchTab('style',this)">
+              <svg width="10" height="10" viewBox="0 0 10 10" style="margin-right:5px;vertical-align:middle;">
+                <circle cx="5" cy="5" r="4" fill="none" stroke="currentColor" stroke-width="1.5" />
+                <circle cx="5" cy="5" r="1.5" fill="currentColor" />
+              </svg>
+              STYLE
+            </button>
+            <button class="tab-btn" onclick="switchTab('info',this)">
+              <svg width="10" height="10" viewBox="0 0 10 10" style="margin-right:5px;vertical-align:middle;">
+                <rect x="1" y="0" width="8" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1"/>
+                <rect x="3" y="3" width="4" height="1" fill="currentColor"/>
+                <rect x="3" y="5" width="4" height="1" fill="currentColor"/>
+                <rect x="3" y="7" width="2.5" height="1" fill="currentColor"/>
+              </svg>
+              INFO
+            </button>
+            <button class="tab-btn" id="tab-btn-music" onclick="switchTab('music',this)">
+              <svg width="10" height="10" viewBox="0 0 10 10" style="margin-right:5px;vertical-align:middle;">
+                <path d="M3.5 8.5V2.5L8.5 1.5V7.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+                <circle cx="2.5" cy="8.5" r="1.2" fill="currentColor"/>
+                <circle cx="7.5" cy="7.5" r="1.2" fill="currentColor"/>
+              </svg>
+              MUSIC
+            </button>
+            <button class="tab-btn" id="tab-btn-abilities" onclick="switchTab('abilities',this)">
+              <svg width="10" height="10" viewBox="0 0 10 10" style="margin-right:5px;vertical-align:middle;">
+                <polygon points="5,0.5 6.2,3.8 9.8,3.8 6.9,5.9 8,9.2 5,7.2 2,9.2 3.1,5.9 0.2,3.8 3.8,3.8" fill="currentColor"/>
+              </svg>
+              ABILITIES
+            </button>
+          </div>
+
+
+          <div id="tab-stats">
+            <div class="char-header">
+              <div class="char-avatar-large" id="cv-avatar">
+                <!-- default silhouette -->
+                <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" style="image-rendering:pixelated;">
+                  <rect x="12" y="2" width="8" height="8" fill="#555" />
+                  <rect x="10" y="10" width="12" height="10" fill="#555" />
+                  <rect x="8" y="20" width="6" height="8" fill="#555" />
+                  <rect x="18" y="20" width="6" height="8" fill="#555" />
+                </svg>
+              </div>
+              <div class="char-name-block" style="display: flex; flex-direction: column; justify-content: center;">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <div class="char-name-display" id="cv-name">???</div>
+                  <div id="cv-form-switcher" style="display:flex;gap:4px;flex-wrap:wrap;"></div>
+                </div>
+                <div id="cv-info-owner-display" class="cv-owner-subtitle" style="display:none;"></div>
+                <div id="cv-pl-badge" style="margin-bottom:6px;margin-top:2px;"></div>
+                <div id="cv-gold-display" onclick="openGoldManager()" title="Open treasury">
+                  <svg width="11" height="11" viewBox="0 0 11 11" style="vertical-align:middle;margin-right:3px;"><circle cx="5.5" cy="5.5" r="4.5" fill="none" stroke="#ffe14a" stroke-width="1"/><circle cx="5.5" cy="5.5" r="2" fill="#ffe14a"/></svg>
+                  <span id="cv-gold-amount">0</span> G
+                </div>
+                <div id="cv-bio-text" style="font-size: 8px; color: #aaa; margin-top: 8px; line-height: 1.8; white-space: pre-wrap; word-break: break-word; display: none;"></div>
+              </div>
+              <div class="flex-row" style="align-self:flex-start;gap:8px;">
+                <!-- Edit icon: pencil -->
+                <button class="btn sm" onclick="openCompare()" title="Compare with another character">&#9878; CMP</button>
+                <button class="btn sm accent" onclick="editCurrent()" title="Edit">
+                  <svg width="10" height="10" viewBox="0 0 10 10" style="vertical-align:middle;">
+                    <path d="M7 1l2 2-6 6H1V7L7 1z" fill="none" stroke="currentColor" stroke-width="1.2" />
+                    <rect x="6" y="0" width="3" height="3" fill="currentColor" rx="0.5" />
+                  </svg>
+                  EDIT
+                </button>
+                <!-- Trash icon: delete -->
+                <button class="btn sm danger" onclick="deleteCurrent()" title="Delete">
+                  <svg width="10" height="10" viewBox="0 0 10 10" style="vertical-align:middle;">
+                    <rect x="1" y="3" width="8" height="1" fill="currentColor" />
+                    <rect x="3" y="1" width="4" height="1" fill="currentColor" />
+                    <path d="M2 4l1 6h4l1-6" fill="none" stroke="currentColor" stroke-width="1" />
+                  </svg>
+                  DEL
+                </button>
+              </div>
+            </div>
+            
+            <!-- TRAITS PANEL -->
+            <div class="panel traits-panel">
+              <div class="inv-header">
+                <div class="panel-title" style="margin-bottom:0; cursor:pointer; display:flex; align-items:center; gap: 8px; user-select:none;" onclick="togglePanel('traits-content', 'traits-chevron')">
+                  <span id="traits-chevron" style="transition: transform 0.3s; font-size: 10px;">▼</span>
+                  TRAITS
+                </div>
+                <div class="flex-row" style="gap:8px;">
+                  <button class="btn sm" onclick="openCultivationWindow()" title="Cultivation / scaling traits" id="btn-cultivation" style="display:none;">
+                    <svg width="10" height="10" viewBox="0 0 10 10" style="vertical-align:middle;margin-right:4px;"><path d="M5 1c-2 2-2 4 0 6-2-2-4-2-4 0 0-2 2-4 4-6zm0 0c2 2 2 4 0 6 2-2 4-2 4 0 0-2-2-4-4-6z" fill="currentColor"/></svg>
+                    SCALING
+                  </button>
+                  <button class="btn sm accent" onclick="rollTraits()" title="Roll for a new trait">
+                    <svg width="10" height="10" viewBox="0 0 10 10" style="vertical-align:middle;margin-right:4px;"><circle cx="5" cy="5" r="4" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="3" cy="4" r="0.8" fill="currentColor"/><circle cx="7" cy="4" r="0.8" fill="currentColor"/><circle cx="5" cy="7" r="0.8" fill="currentColor"/></svg>
+                    ROLL
+                  </button>
+                  <button class="btn-info" onclick="openRollHistory()" title="Roll history">H</button>
+                  <button class="btn-info" id="btn-trait-info" onclick="openTraitCodex()" title="Trait Codex">i</button>
+                </div>
+              </div>
+              <div id="traits-content" class="collapsible-wrapper">
+                <div class="collapsible-content">
+                  <div id="cv-traits" class="traits-grid">
+                    <!-- Trait chips injected via JS -->
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-title" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;" onclick="togglePanel('stats-content', 'stats-chevron')">
+                <div style="display:flex; align-items:center; gap: 8px;">
+                  <span id="stats-chevron" style="transition: transform 0.3s; font-size: 10px;">▼</span>
+                  STATS
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <button class="btn-info radar-toggle-btn" id="btn-radar" onclick="event.stopPropagation(); toggleRadarChart()" title="Toggle stat radar chart">?</button>
+                  <button class="btn-info" id="btn-power-info" onclick="event.stopPropagation(); openPowerModal()" title="Power level reference">i</button>
+                </div>
+              </div>
+              <div id="stats-content" class="collapsible-wrapper">
+                <div class="collapsible-content">
+                  <div id="cv-stats"></div>
+                  <div id="cv-radar-wrap" style="display:none;">
+                    <svg id="cv-radar-svg" viewBox="0 0 300 310" xmlns="http://www.w3.org/2000/svg" class="radar-svg"></svg>
+                  </div>
+                  <div id="cv-substats" style="padding: 16px; background: rgba(0, 0, 0, 0.4); border-top: 1px solid #333;"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel inv-panel">
+              <div class="inv-header">
+                <div class="panel-title" style="margin-bottom:0; cursor:pointer; display:flex; align-items:center; gap: 8px; user-select:none;" onclick="togglePanel('inv-content', 'inv-chevron')">
+                  <span id="inv-chevron" style="transition: transform 0.3s; font-size: 10px;">▼</span>
+                  INVENTORY
+                </div>
+                <button class="btn sm accent" onclick="openItemEditor(currentId)">+ ADD ITEM</button>
+                <button class="btn sm" id="paste-item-btn" onclick="pasteItem()" style="display:none;"></button>
+              </div>
+              <div id="inv-content" class="collapsible-wrapper">
+                <div class="collapsible-content">
+                  <div id="cv-inventory" class="inv-grid">
+                    <!-- Inventory cards injected via JS -->
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="tab-style" style="display:none">
+            <div class="panel">
+              <div class="panel-title">BACKGROUND PATTERN</div>
+              <div id="cv-pattern-info"></div>
+            </div>
+          </div>
+
+          <div id="tab-info" style="display:none">
+            <div class="panel info-dossier">
+
+              <!-- NAME TITLE -->
+              <div class="info-name-title" id="cv-info-name-title">???</div>
+
+              <!-- OWNER BAND -->
+              <div class="info-owner-band">
+                <div class="info-tiny-label">OWNER / CREATOR</div>
+                <input type="text" id="cv-info-owner" class="info-owner-input"
+                       placeholder="Unknown" maxlength="48"
+                       oninput="saveInfoField('owner', this.value)" />
+              </div>
+
+              <!-- IDENTITY -->
+              <div class="info-section">
+                <div class="info-section-hd">IDENTITY</div>
+                <div class="info-row">
+                  <div class="info-field-group">
+                    <div class="info-tiny-label">AGE</div>
+                    <input type="text" id="cv-info-age" class="info-line-input" placeholder="—" maxlength="32" oninput="saveInfoField('age',this.value)"/>
+                  </div>
+                  <div class="info-field-group">
+                    <div class="info-tiny-label">PRONOUNS</div>
+                    <input type="text" id="cv-info-pronouns" class="info-line-input" placeholder="—" maxlength="32" oninput="saveInfoField('pronouns',this.value)"/>
+                  </div>
+                  <div class="info-field-group">
+                    <div class="info-tiny-label">RACE / SPECIES</div>
+                    <input type="text" id="cv-info-race" class="info-line-input" placeholder="—" maxlength="48" oninput="saveInfoField('race',this.value)"/>
+                  </div>
+                  <div class="info-field-group">
+                    <div class="info-tiny-label">HEIGHT</div>
+                    <input type="text" id="cv-info-height" class="info-line-input" placeholder="—" maxlength="24" oninput="saveInfoField('height',this.value)"/>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ORIGIN -->
+              <div class="info-section">
+                <div class="info-section-hd">ORIGIN</div>
+                <div class="info-row">
+                  <div class="info-field-group">
+                    <div class="info-tiny-label">HOMETOWN / ORIGIN</div>
+                    <input type="text" id="cv-info-origin" class="info-line-input" placeholder="—" maxlength="64" oninput="saveInfoField('origin',this.value)"/>
+                  </div>
+                  <div class="info-field-group">
+                    <div class="info-tiny-label">OCCUPATION / ROLE</div>
+                    <input type="text" id="cv-info-occupation" class="info-line-input" placeholder="—" maxlength="48" oninput="saveInfoField('occupation',this.value)"/>
+                  </div>
+                </div>
+                <div class="info-row" style="padding-top:0;">
+                  <div class="info-field-group" style="flex:1 1 100%;">
+                    <div class="info-tiny-label">AFFILIATION(S)</div>
+                    <input type="text" id="cv-info-affiliation" class="info-line-input" placeholder="—" maxlength="80" oninput="saveInfoField('affiliation',this.value)" onblur="_showAffiliationFx()"/>
+                    <div id="cv-info-affiliation-fx" class="info-line-fx" style="display:none;" title="click to edit" onclick="_editAffiliation()"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- PROFILE -->
+              <div class="info-section">
+                <div class="info-section-hd">PROFILE</div>
+                <div class="info-md-group">
+                  <div class="info-tiny-label">PERSONALITY</div>
+                  <div class="info-md-wrap" id="info-md-personality" data-mode="edit">
+                    <textarea id="cv-info-personality" class="info-md-textarea" rows="3"
+                              placeholder="Describe their personality... **bold**, *italic*, # heading"
+                              oninput="saveInfoField('personality',this.value)"></textarea>
+                    <div class="info-md-rendered" style="display:none" onclick="toggleInfoPreview('personality')"></div>
+                    <button class="info-md-btn" onclick="toggleInfoPreview('personality')">▶ PREVIEW</button>
+                  </div>
+                </div>
+                <div class="info-row-md">
+                  <div class="info-md-group">
+                    <div class="info-tiny-label">GOALS / MOTIVATIONS</div>
+                    <div class="info-md-wrap" id="info-md-goals" data-mode="edit">
+                      <textarea id="cv-info-goals" class="info-md-textarea" rows="3"
+                                placeholder="What drives them?"
+                                oninput="saveInfoField('goals',this.value)"></textarea>
+                      <div class="info-md-rendered" style="display:none" onclick="toggleInfoPreview('goals')"></div>
+                      <button class="info-md-btn" onclick="toggleInfoPreview('goals')">▶ PREVIEW</button>
+                    </div>
+                  </div>
+                  <div class="info-md-group">
+                    <div class="info-tiny-label">FEARS / WEAKNESSES</div>
+                    <div class="info-md-wrap" id="info-md-fears" data-mode="edit">
+                      <textarea id="cv-info-fears" class="info-md-textarea" rows="3"
+                                placeholder="What do they fear?"
+                                oninput="saveInfoField('fears',this.value)"></textarea>
+                      <div class="info-md-rendered" style="display:none" onclick="toggleInfoPreview('fears')"></div>
+                      <button class="info-md-btn" onclick="toggleInfoPreview('fears')">▶ PREVIEW</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- LORE -->
+              <div class="info-section">
+                <div class="info-section-hd">LORE</div>
+                <div class="info-md-group">
+                  <div class="info-tiny-label">BIO</div>
+                  <div class="info-md-wrap" id="info-md-bio" data-mode="edit">
+                    <textarea id="cv-info-bio" class="info-md-textarea" rows="7"
+                              placeholder="Write the character's story... supports **bold**, *italic*, # headings, - lists, > quotes"
+                              oninput="saveInfoField('bio',this.value)"></textarea>
+                    <div class="info-md-rendered" style="display:none" onclick="toggleInfoPreview('bio')"></div>
+                    <button class="info-md-btn" onclick="toggleInfoPreview('bio')">▶ PREVIEW</button>
+                  </div>
+                </div>
+                <div class="info-md-group" style="margin-top:16px;">
+                  <div class="info-tiny-label">NOTES</div>
+                  <div class="info-md-wrap" id="info-md-notes" data-mode="edit">
+                    <textarea id="cv-info-notes" class="info-md-textarea" rows="3"
+                              placeholder="Extra notes, lore details, references..."
+                              oninput="saveInfoField('notes',this.value)"></textarea>
+                    <div class="info-md-rendered" style="display:none" onclick="toggleInfoPreview('notes')"></div>
+                    <button class="info-md-btn" onclick="toggleInfoPreview('notes')">▶ PREVIEW</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- MEDIA -->
+              <div class="info-section info-section-last">
+                <div class="info-section-hd">MEDIA</div>
+                <div class="info-md-group">
+                  <div class="info-tiny-label">SOUNDTRACK</div>
+                  <div id="info-links-soundtrack" class="info-links-list"></div>
+                  <button class="info-add-link-btn" onclick="addInfoLink('soundtrack')">+ ADD SONG</button>
+                </div>
+                <div class="info-md-group" style="margin-top:12px;">
+                  <div class="info-tiny-label">VOICE CLAIM</div>
+                  <div id="info-links-voiceclaims" class="info-links-list"></div>
+                  <button class="info-add-link-btn" onclick="addInfoLink('voiceclaims')">+ ADD VOICE CLAIM</button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <div id="tab-music" style="display:none">
+            <div class="panel theme-tab-panel">
+              <div class="panel-title">THEME SONG</div>
+              <div id="theme-tab-content">
+                <!-- Rendered by renderThemeTab() -->
+              </div>
+            </div>
+          </div>
+
+          <div id="tab-abilities" style="display:none">
+            <div class="panel abilities-tab-panel">
+              <!-- Character Passives -->
+              <div class="abilities-section-header">
+                <span>CHARACTER PASSIVES</span>
+                <button class="btn sm" onclick="addCharPassiveRow()">+ ADD</button>
+              </div>
+              <div id="char-passives-list"></div>
+              <div id="char-passives-empty" class="abilities-empty-state">NO PASSIVES DEFINED</div>
+
+              <div class="abilities-divider"></div>
+
+              <!-- Abilities -->
+              <div class="abilities-section-header">
+                <span>ABILITIES</span>
+                <button class="btn sm accent" onclick="openAbilityEditor(null)">+ NEW</button>
+              </div>
+              <div id="abilities-list"></div>
+              <div id="abilities-empty" class="abilities-empty-state">NO ABILITIES DEFINED</div>
+            </div>
+          </div>
+
+        </div>
+
+    <!-- EDITOR -->
+    <div id="editor">
+      <div class="editor-header-wrap" style="display:flex; align-items:center; gap: 16px; margin-bottom: 24px;">
+        <button class="btn icon-btn" onclick="cancelEditor()" title="Go Back">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </button>
+        <div class="editor-title" id="editor-title" style="margin-bottom: 0;">NEW CHARACTER</div>
+      </div>
+
+      <div class="editor-grid">
+        <!-- LEFT -->
+        <div>
+          <div class="panel">
+            <div class="panel-title">IDENTITY</div>
+            <div class="field">
+              <label>NAME</label>
+              <input type="text" id="e-name" placeholder="Enter name..." maxlength="24" />
+            </div>
+            <div class="field">
+              <label>BIO / LORE</label>
+              <textarea id="e-bio" placeholder="A short description..." rows="3"></textarea>
+            </div>
+            <div class="field">
+              <label>TAGS</label>
+              <div id="e-tags-display" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;min-height:10px;"></div>
+              <div style="display:flex;gap:6px;">
+                <input type="text" id="e-tags-input" placeholder="Add tag, press Enter..." maxlength="20" style="flex:1;"
+                  onkeydown="if(event.key==='Enter'){event.preventDefault();addEditorTag();}"/>
+                <button class="btn sm" type="button" onclick="addEditorTag()">+</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>CHARACTER IMAGE</label>
+              <div class="avatar-upload-zone" id="avatar-zone" onclick="triggerImgUpload()">
+                <input type="file" id="avatar-file" accept="image/*" onchange="handleImgUpload(event)" />
+                <!-- pixel person silhouette, no emoji -->
+                <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" style="image-rendering:pixelated;">
+                  <rect x="12" y="2" width="8" height="8" fill="currentColor" />
+                  <rect x="10" y="10" width="12" height="10" fill="currentColor" />
+                  <rect x="8" y="20" width="6" height="8" fill="currentColor" />
+                  <rect x="18" y="20" width="6" height="8" fill="currentColor" />
+                </svg>
+                <span>UPLOAD</span>
+              </div>
+              <div class="flex-row mt-8">
+                <button class="btn sm" onclick="clearAvatar()">CLEAR</button>
+              </div>
+            </div>
+            <!-- No label - wheel speaks for itself -->
+            <div class="color-wheel-wrap">
+              <label class="color-wheel-ring" id="color-wheel-ring">
+                <div class="color-wheel-preview" id="color-wheel-preview" style="background:#ffff00"></div>
+                <input type="color" id="e-color" value="#ffff00" oninput="updateColorWheel(this.value)" />
+              </label>
+              <div class="color-wheel-info">
+                <span class="color-wheel-hex" id="color-hex-label">#FFFF00</span>
+                <div class="color-wheel-swatch-row" id="cw-swatches"></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- RIGHT -->
+        <div>
+          <div class="panel stats-panel">
+            <div class="panel-title">STATS</div>
+            <div class="field">
+              <label>HP &nbsp;<span style="color:#fff" id="hp-val-disp">50</span> <span id="e-tier-disp-hp"
+                  style="margin-left:6px; font-size:10px; font-weight:bold; color:var(--accent-cyan); letter-spacing:1px;"></span><span id="e-pl-hp" class="stat-pl-badge"></span></label>
+              <div class="flex-row">
+                <input type="range" min="1" max="1250" value="50" id="e-hp" oninput="updateStatDisplay('hp')"
+                  style="flex:1" />
+                <input type="number" id="e-hp-num" value="50" min="1" max="1250" oninput="syncStat('hp', this.value)"
+                  class="stat-num-input" />
+                <button class="btn sm" onclick="adjustStat('hp', 1)">+</button>
+                <button class="btn sm" onclick="adjustStat('hp', -1)">-</button>
+              </div>
+              <div class="stat-segs mt-8" id="e-hp-segs"></div>
+            </div>
+            <div class="field">
+              <label>ATTACK &nbsp;<span style="color:#fff" id="atk-val-disp">10</span> <span id="e-tier-disp-atk"
+                  style="margin-left:6px; font-size:10px; font-weight:bold; color:var(--accent-cyan); letter-spacing:1px;"></span><span id="e-pl-atk" class="stat-pl-badge"></span></label>
+              <div class="flex-row">
+                <input type="range" min="1" max="300" value="10" id="e-atk" oninput="updateStatDisplay('atk')"
+                  style="flex:1" />
+                <input type="number" id="e-atk-num" value="10" min="1" max="300" oninput="syncStat('atk', this.value)"
+                  class="stat-num-input" />
+                <button class="btn sm" onclick="adjustStat('atk', 1)">+</button>
+                <button class="btn sm" onclick="adjustStat('atk', -1)">-</button>
+              </div>
+              <div class="stat-segs mt-8" id="e-atk-segs"></div>
+            </div>
+            <div class="field">
+              <label>DEFENSE &nbsp;<span style="color:#fff" id="def-val-disp">10</span> <span id="e-tier-disp-def"
+                  style="margin-left:6px; font-size:10px; font-weight:bold; color:var(--accent-cyan); letter-spacing:1px;"></span><span id="e-pl-def" class="stat-pl-badge"></span></label>
+              <div class="flex-row">
+                <input type="range" min="1" max="300" value="10" id="e-def" oninput="updateStatDisplay('def')"
+                  style="flex:1" />
+                <input type="number" id="e-def-num" value="10" min="1" max="300" oninput="syncStat('def', this.value)"
+                  class="stat-num-input" />
+                <button class="btn sm" onclick="adjustStat('def', 1)">+</button>
+                <button class="btn sm" onclick="adjustStat('def', -1)">-</button>
+              </div>
+              <div class="stat-segs mt-8" id="e-def-segs"></div>
+            </div>
+            <div class="field">
+              <label>MAGIC &nbsp;<span style="color:#fff" id="mag-val-disp">10</span> <span id="e-tier-disp-mag"
+                  style="margin-left:6px; font-size:10px; font-weight:bold; color:var(--accent-cyan); letter-spacing:1px;"></span><span id="e-pl-mag" class="stat-pl-badge"></span></label>
+              <div class="flex-row">
+                <input type="range" min="1" max="300" value="10" id="e-mag" oninput="updateStatDisplay('mag')"
+                  style="flex:1" />
+                <input type="number" id="e-mag-num" value="10" min="1" max="300" oninput="syncStat('mag', this.value)"
+                  class="stat-num-input" />
+                <button class="btn sm" onclick="adjustStat('mag', 1)">+</button>
+                <button class="btn sm" onclick="adjustStat('mag', -1)">-</button>
+              </div>
+              <div class="stat-segs mt-8" id="e-mag-segs"></div>
+            </div>
+            <div class="field">
+              <label>SPEED &nbsp;<span style="color:#fff" id="spd-val-disp">10</span> <span id="e-tier-disp-spd"
+                  style="margin-left:6px; font-size:10px; font-weight:bold; color:var(--accent-cyan); letter-spacing:1px;"></span><span id="e-pl-spd" class="stat-pl-badge"></span></label>
+              <div class="flex-row">
+                <input type="range" min="1" max="300" value="10" id="e-spd" oninput="updateStatDisplay('spd')"
+                  style="flex:1" />
+                <input type="number" id="e-spd-num" value="10" min="1" max="300" oninput="syncStat('spd', this.value)"
+                  class="stat-num-input" />
+                <button class="btn sm" onclick="adjustStat('spd', 1)">+</button>
+                <button class="btn sm" onclick="adjustStat('spd', -1)">-</button>
+              </div>
+              <div class="stat-segs mt-8" id="e-spd-segs"></div>
+            </div>
+            <div class="field">
+              <label>IQ &nbsp;<span style="color:#fff" id="iq-val-disp">50</span> <span id="e-tier-disp-iq"
+                  style="margin-left:6px; font-size:10px; font-weight:bold; color:#00bbcc; letter-spacing:1px;"></span><span id="e-pl-iq" class="stat-pl-badge"></span></label>
+              <div class="flex-row">
+                <input type="range" min="1" max="500" value="50" id="e-iq" oninput="updateStatDisplay('iq')"
+                  style="flex:1" />
+                <input type="number" id="e-iq-num" value="50" min="1" max="500" oninput="syncStat('iq', this.value)"
+                  class="stat-num-input" />
+                <button class="btn sm" onclick="adjustStat('iq', 1)">+</button>
+                <button class="btn sm" onclick="adjustStat('iq', -1)">-</button>
+              </div>
+              <div class="stat-segs mt-8" id="e-iq-segs"></div>
+            </div>
+
+            <div id="e-overall-pl" style="margin-top:14px; padding:8px 10px; border:1px solid #222; background:#080808; font-size:8px; letter-spacing:1px; color:#444; text-align:center;"></div>
+
+          </div>
+
+          <div class="panel mt-16">
+            <div class="panel-title">BASE SUBSTATS</div>
+            <div class="field" style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div>
+                <label style="color:#88ff88;" title="+5% healing power per 15 MAG. No max.">HEAL POWER (%)</label>
+                <input type="number" id="e-heal_pow" value="0" min="0" max="100" class="stat-num-input" style="width:100%" oninput="if(this.value>100)this.value=100;if(this.value<0)this.value=0;" />
+              </div>
+              <div>
+                <label style="color:#ff8888;" title="+0.3% crit chance per 20 ATK. Max 80% without items.">CRIT CHANCE (%)</label>
+                <input type="number" id="e-crit_rate" value="0" class="stat-num-input" style="width:100%; opacity:0.5; cursor:not-allowed;" readonly />
+              </div>
+              <div>
+                <label style="color:#cc0000;" title="+1% extra crit damage per 50 ATK. +0.1% extra crit damage per 1% crit chance.">EXTRA CRIT DMG (%)</label>
+                <input type="number" id="e-crit_dmg" value="0" class="stat-num-input" style="width:100%; opacity:0.5; cursor:not-allowed;" readonly />
+              </div>
+              <div>
+                <label style="color:#00ccaa;" title="+1% status effect resistance per 20 DEF. Max 50% without items.">STATUS RES (%)</label>
+                <input type="number" id="e-status_res" value="0" class="stat-num-input" style="width:100%; opacity:0.5; cursor:not-allowed;" readonly />
+              </div>
+              <div>
+                <label style="color:#ffff88;" title="+0.5% dexterity per 10 SPEED. Combat speed, weaving, dodging.">DEXTERITY (%)</label>
+                <input type="number" id="e-dexterity" value="0" min="0" max="10" step="0.1" class="stat-num-input" style="width:100%" oninput="if(this.value>10)this.value=10;if(this.value<0)this.value=0;" />
+              </div>
+              <div>
+                <label style="color:#8800cc;" title="Chance to survive with 1 hp. +0.20% resilience per 100 HP. Max 50%.">RESILIENCE (%)</label>
+                <input type="number" id="e-resilience" value="0" class="stat-num-input" style="width:100%; opacity:0.5; cursor:not-allowed;" readonly />
+              </div>
+              <div>
+                <label style="color:#ffffff;" title="Ignores defense. +1% true damage per 300 HP.">TRUE DAMAGE (%)</label>
+                <input type="number" id="e-true_dmg" value="0" class="stat-num-input" style="width:100%; opacity:0.5; cursor:not-allowed;" readonly />
+              </div>
+              <div>
+                <label style="color:#aa0000;" title="Heal from damage dealt. +1% lifesteal per 100 DEF.">LIFESTEAL (%)</label>
+                <input type="number" id="e-lifesteal" value="0" class="stat-num-input" style="width:100%; opacity:0.5; cursor:not-allowed;" readonly />
+              </div>
+              <div>
+                <label style="color:#00aaff;" title="Reduces skill cooldowns. +1% CDR per 20 SPEED. Max 40% without items.">COOLDOWN RED. (%)</label>
+                <input type="number" id="e-cooldown_red" value="0" class="stat-num-input" style="width:100%; opacity:0.5; cursor:not-allowed;" readonly />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALTERNATE FORMS -->
+      <div class="panel mt-16">
+        <div class="panel-title" style="display:flex;align-items:center;justify-content:space-between;">
+          ALTERNATE FORMS
+          <span id="forms-count" style="color:#444;font-size:8px;font-weight:normal;">(0/4)</span>
+        </div>
+        <p style="font-size:8px;color:#555;letter-spacing:1px;margin:0 0 12px;">Add up to 4 extra forms with different stats &amp; images. Traits are always shared.</p>
+        <div id="e-forms-list"></div>
+        <button class="btn sm" id="add-form-btn" onclick="addEditorForm()" style="margin-top:10px;">+ ADD FORM</button>
+      </div>
+
+      <!-- PATTERN -->
+      <div class="panel">
+        <div class="panel-title">BACKGROUND PATTERN</div>
+        <div class="field">
+          <label>PATTERN TYPE</label>
+          <select id="e-pattern" onchange="onPatternChange()">
+            <option value="none">None</option>
+            <option value="checkerboard">Animated Checkerboard</option>
+            <option value="scrolling_lines">Scrolling Lines</option>
+            <option value="matrix_rain">Matrix Rain</option>
+            <option value="bouncing_diamonds">Bouncing Diamonds</option>
+            <option value="pulse_rings">Pulse Rings</option>
+            <option value="static_noise">Static Noise</option>
+            <option value="falling_pixels">Falling Pixels</option>
+            <option value="scanwave">Scan Wave</option>
+            <option value="crosshatch">Animated Crosshatch</option>
+            <option value="heartbeat">Heartbeat / ECG</option>
+            <option value="twinkling_stars">Twinkling Stars</option>
+            <option value="glitch_grid">Glitch Grid</option>
+            <option value="neural_network">Neural Network</option>
+            <option value="cyber_circuitry">Cyber Circuitry</option>
+            <option value="digital_vortex">Digital Vortex</option>
+          </select>
+        </div>
+        <div id="pattern-params"></div>
+        <div class="field" style="margin-top:16px;">
+          <label>PREVIEW</label>
+          <div id="pattern-preview-wrap">
+            <canvas id="pattern-preview-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex-row mt-16">
+        <!-- Save: floppy-disk icon -->
+        <button class="btn success" onclick="saveCharacter()">
+          <svg width="11" height="11" viewBox="0 0 11 11" style="vertical-align:middle;margin-right:4px;">
+            <rect x="1" y="1" width="9" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1" />
+            <rect x="3" y="1" width="5" height="3" fill="currentColor" />
+            <rect x="3" y="6" width="5" height="4" fill="none" stroke="currentColor" stroke-width="1" />
+          </svg>
+          SAVE
+        </button>
+        <!-- Cancel: X icon -->
+        <button class="btn" onclick="cancelEditor()">
+          <svg width="10" height="10" viewBox="0 0 10 10" style="vertical-align:middle;margin-right:4px;">
+            <line x1="1" y1="1" x2="9" y2="9" stroke="currentColor" stroke-width="1.5" />
+            <line x1="9" y1="1" x2="1" y2="9" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+          CANCEL
+        </button>
+      </div>
+
+    </div>
+    </main>
+  </div>
+  </div>
+
+
+  <!-- ITEM EDITOR MODAL -->
+  <div id="item-editor-overlay">
+    <div id="item-editor-modal">
+      <div id="item-editor-header">
+        <span id="ie-title">NEW ITEM</span>
+        <button class="btn-info" onclick="closeItemEditor()">✕</button>
+      </div>
+      <div id="item-editor-body">
+        <!-- Left: Identity & Icon -->
+        <div style="min-width:0;">
+          <div class="field">
+            <label>ITEM NAME</label>
+            <input type="text" id="ie-name" placeholder="e.g. Master Sword" maxlength="32">
+          </div>
+          <div class="field">
+            <label>DESCRIPTION</label>
+            <textarea id="ie-desc" rows="3" placeholder="A brief description..."
+              style="width:100%; padding:8px; background:var(--input-bg); color:var(--fg); border:1px solid #333; font-family:var(--font-main); font-size:8px; line-height:1.5; resize:none;"></textarea>
+          </div>
+          <div class="field">
+            <label style="display:flex; justify-content:space-between;">
+              ICON / IMAGE
+              <span style="cursor:pointer; color:var(--accent-yellow);"
+                onclick="document.getElementById('ie-img-upload').click()">[UPLOAD]</span>
+              <input type="file" id="ie-img-upload" accept="image/*" style="display:none;"
+                onchange="handleItemIconUpload(event)">
+            </label>
+            <div class="icon-picker-wrap" id="ie-icon-picker">
+              <!-- Icon picker injected via JS -->
+            </div>
+            <div style="font-size:7px; color:#555; text-align:right;">Selected: <span id="ie-selected-icon-name"
+                style="color:var(--accent-cyan);">None</span></div>
+          </div>
+        </div>
+        <!-- Right: Modifiers -->
+        <div style="min-width:0;">
+          <div class="field" style="margin-bottom:12px;">
+            <label style="display:flex; justify-content:space-between; align-items:center;">
+              STAT MODIFIERS
+              <button class="btn sm" onclick="addModRow()">+ ADD</button>
+            </label>
+          </div>
+          <div id="ie-mods-list">
+            <!-- Mod rows injected via JS -->
+          </div>
+          <div id="ie-mods-empty"
+            style="font-size:8px; color:#555; letter-spacing:1px; text-align:center; padding:20px; border:1px dashed #333; display:none;">
+            NO MODIFIERS
+          </div>
+          <!-- Passives -->
+          <div class="field" style="margin-top:18px; margin-bottom:8px;">
+            <label style="display:flex; justify-content:space-between; align-items:center;">
+              PASSIVES
+              <button class="btn sm" onclick="addPassiveRow()">+ ADD</button>
+            </label>
+          </div>
+          <div id="ie-passives-list"></div>
+          <div id="ie-passives-empty"
+            style="font-size:8px; color:#555; letter-spacing:1px; text-align:center; padding:16px; border:1px dashed #333;">
+            NO PASSIVES
+          </div>
+        </div>
+      </div>
+      <div id="item-editor-footer">
+        <button class="btn" onclick="closeItemEditor()">CANCEL</button>
+        <button class="btn success" onclick="saveItem()">SAVE ITEM</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- TEXT COLOR TOOLBAR (floating, appears on text selection) -->
+  <div id="text-color-toolbar">
+    <div class="tct-swatches">
+      <button class="tct-swatch" style="--sc:#ffffff" onclick="applyTextColor('#ffffff')" title="White"></button>
+      <button class="tct-swatch" style="--sc:#00ffff" onclick="applyTextColor('#00ffff')" title="Cyan"></button>
+      <button class="tct-swatch" style="--sc:#cc99ff" onclick="applyTextColor('#cc99ff')" title="Purple"></button>
+      <button class="tct-swatch" style="--sc:#ffff55" onclick="applyTextColor('#ffff55')" title="Yellow"></button>
+      <button class="tct-swatch" style="--sc:#00ff80" onclick="applyTextColor('#00ff80')" title="Green"></button>
+      <button class="tct-swatch" style="--sc:#5599ff" onclick="applyTextColor('#5599ff')" title="Blue"></button>
+      <button class="tct-swatch" style="--sc:#ff8844" onclick="applyTextColor('#ff8844')" title="Orange"></button>
+      <button class="tct-swatch" style="--sc:#ff4466" onclick="applyTextColor('#ff4466')" title="Red"></button>
+      <button class="tct-swatch" style="--sc:#888888" onclick="applyTextColor('#888888')" title="Gray"></button>
+    </div>
+    <div class="tct-divider"></div>
+    <div class="tct-bottom-row">
+      <input type="text" id="tct-hex" class="tct-hex-input" placeholder="#hex" maxlength="7"
+             onkeydown="if(event.key==='Enter')applyTextColorCustom()">
+      <button class="tct-apply-btn" onclick="applyTextColorCustom()">APPLY</button>
+      <button class="tct-clear-btn" onclick="applyTextColor(null)" title="Remove color">✕</button>
+    </div>
+  </div>
+
+  <!-- ABILITY EDITOR MODAL -->
+  <div id="ability-editor-overlay">
+    <div id="ability-editor-modal">
+      <div id="ability-editor-header">
+        <span id="ae-title">NEW ABILITY</span>
+        <button class="btn-info" onclick="closeAbilityEditor()">✕</button>
+      </div>
+      <div id="ability-editor-body">
+        <!-- Left column: identity & description -->
+        <div>
+          <div class="field">
+            <label>ABILITY NAME</label>
+            <input type="text" id="ae-name" placeholder="e.g. Fireball" maxlength="40">
+          </div>
+          <div class="field">
+            <label>TYPE</label>
+            <div class="ae-type-picker" id="ae-type-picker">
+              <button class="ae-type-btn" data-type="ACTIVE"   type="button" onclick="pickAbilityType('ACTIVE')">
+                <span class="ae-type-btn-icon">⚡</span><span class="ae-type-btn-label">ACTIVE</span>
+              </button>
+              <button class="ae-type-btn" data-type="PASSIVE"  type="button" onclick="pickAbilityType('PASSIVE')">
+                <span class="ae-type-btn-icon">◈</span><span class="ae-type-btn-label">PASSIVE</span>
+              </button>
+              <button class="ae-type-btn" data-type="REACTION" type="button" onclick="pickAbilityType('REACTION')">
+                <span class="ae-type-btn-icon">↺</span><span class="ae-type-btn-label">REACTION</span>
+              </button>
+              <button class="ae-type-btn" data-type="TOGGLE"   type="button" onclick="pickAbilityType('TOGGLE')">
+                <span class="ae-type-btn-icon">⇌</span><span class="ae-type-btn-label">TOGGLE</span>
+              </button>
+              <button class="ae-type-btn" data-type="AURA"     type="button" onclick="pickAbilityType('AURA')">
+                <span class="ae-type-btn-icon">◎</span><span class="ae-type-btn-label">AURA</span>
+              </button>
+              <button class="ae-type-btn" data-type="ULTIMATE" type="button" onclick="pickAbilityType('ULTIMATE')">
+                <span class="ae-type-btn-icon">★</span><span class="ae-type-btn-label">ULTIMATE</span>
+              </button>
+            </div>
+            <input type="hidden" id="ae-type" value="ACTIVE">
+          </div>
+          <div class="field">
+            <label style="display:flex; justify-content:space-between; align-items:center;">
+              ABILITY IMAGE <span style="opacity:0.4; font-size:6px; letter-spacing:1px;">(optional)</span>
+              <span style="cursor:pointer; color:var(--char-color, var(--accent-yellow));"
+                    onclick="document.getElementById('ae-img-upload').click()">[UPLOAD]</span>
+              <input type="file" id="ae-img-upload" accept="image/*" style="display:none;"
+                     onchange="handleAbilityImageUpload(event)">
+            </label>
+            <div id="ae-img-preview" class="ae-img-preview">
+              <span class="ae-img-preview-empty">NO IMAGE</span>
+            </div>
+            <button class="btn sm" id="ae-img-clear" style="margin-top:5px;display:none;" type="button" onclick="clearAbilityImage()">✕ CLEAR IMAGE</button>
+          </div>
+          <div class="field">
+            <label>DESCRIPTION</label>
+            <textarea id="ae-desc" rows="4" placeholder="What does this ability do? Include mechanics, conditions, effects..."></textarea>
+          </div>
+          <div class="field">
+            <label>FLAVOR / LORE</label>
+            <textarea id="ae-notes" rows="2" placeholder="Background lore, flavor text..."></textarea>
+          </div>
+          <div class="field">
+            <label>REQUIREMENT / UNLOCK</label>
+            <input type="text" id="ae-req" placeholder="e.g. Level 5, must be bloodied" maxlength="80">
+          </div>
+        </div>
+        <!-- Right column: mechanics -->
+        <div>
+          <div class="ae-stats-grid">
+            <div class="field">
+              <label>COST / RESOURCE</label>
+              <input type="text" id="ae-cost" placeholder="e.g. 3 MP / 1 Soul" maxlength="30">
+            </div>
+            <div class="field">
+              <label>COOLDOWN</label>
+              <input type="text" id="ae-cd" placeholder="e.g. 2 turns / once/day" maxlength="30">
+            </div>
+            <div class="field">
+              <label>RANGE</label>
+              <input type="text" id="ae-range" placeholder="e.g. Melee / 30ft" maxlength="30">
+            </div>
+            <div class="field">
+              <label>CAST TIME</label>
+              <input type="text" id="ae-cast" placeholder="e.g. 1 action / instant" maxlength="30">
+            </div>
+            <div class="field">
+              <label>DAMAGE / HEALING</label>
+              <input type="text" id="ae-dmg" placeholder="e.g. 2d6 + ATK" maxlength="40">
+            </div>
+            <div class="field">
+              <label>DURATION</label>
+              <input type="text" id="ae-duration" placeholder="e.g. 3 turns / permanent" maxlength="30">
+            </div>
+          </div>
+          <div class="field" style="margin-top:4px;">
+            <label>TAGS</label>
+            <input type="text" id="ae-tags" placeholder="fire, projectile, aoe  (comma separated)" maxlength="100">
+          </div>
+        </div>
+      </div>
+      <div id="ability-editor-footer">
+        <button class="btn" onclick="closeAbilityEditor()">CANCEL</button>
+        <button class="btn success" onclick="saveAbility()">SAVE ABILITY</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- POWER LEVEL MODAL -->
+  <div id="power-modal-overlay" onclick="closePowerModal()"></div>
+  <div id="power-modal">
+    <div id="power-modal-header">
+      <span>POWER LEVEL REFERENCE</span>
+      <button class="btn-info" onclick="closePowerModal()">✕</button>
+    </div>
+    <div id="power-modal-body">
+      <div class="pl-tier"
+        data-tooltip="Weaker than an average adult human. Fragile, slow, and limited in all combat capacities.">
+        <div class="pl-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+            stroke-width="1.5">
+            <circle cx="12" cy="6" r="3" />
+            <path d="M6 20v-3a6 6 0 0 1 12 0v3" />
+            <path d="M12 13l-3 5m3-5l3 5" stroke-width="1" opacity="0.4" />
+          </svg></div>
+        <div class="pl-text">
+          <div class="pl-title">BELOW AVERAGE HUMAN LEVEL</div>
+          <div class="pl-stats">HP: 1–25 &nbsp;|&nbsp; ATK: 1–5 &nbsp;|&nbsp; DEF: 1–5 &nbsp;|&nbsp; MAG: 1–5
+            &nbsp;|&nbsp; SPD: 1–5</div>
+        </div>
+      </div>
+      <div class="pl-tier" data-tooltip="An ordinary, healthy adult human. No special training or abilities.">
+        <div class="pl-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+            stroke-width="1.5">
+            <circle cx="12" cy="6" r="3" />
+            <path d="M6 20v-3a6 6 0 0 1 12 0v3" />
+          </svg></div>
+        <div class="pl-text">
+          <div class="pl-title">HUMAN LEVEL</div>
+          <div class="pl-stats">HP: 25–50 &nbsp;|&nbsp; ATK: 5–15 &nbsp;|&nbsp; DEF: 5–15 &nbsp;|&nbsp; MAG: 5–15
+            &nbsp;|&nbsp; SPD: 5–15</div>
+        </div>
+      </div>
+      <div class="pl-tier"
+        data-tooltip="A trained fighter, athlete, or skilled professional. Noticeably above the average person.">
+        <div class="pl-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+            stroke-width="1.5">
+            <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" />
+          </svg></div>
+        <div class="pl-text">
+          <div class="pl-title">ATHLETE / PROFICIENT LEVEL</div>
+          <div class="pl-stats">HP: 50–100 &nbsp;|&nbsp; ATK: 15–30 &nbsp;|&nbsp; DEF: 15–30 &nbsp;|&nbsp; MAG: 15–30
+            &nbsp;|&nbsp; SPD: 15–30</div>
+        </div>
+      </div>
+      <div class="pl-tier"
+        data-tooltip="Can handle threats common to city streets; gangs, armed thugs, small monsters. Peak human or lightly superhuman.">
+        <div class="pl-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+            stroke-width="1.5">
+            <path d="M18 11V7a3 3 0 0 0-6 0v2M6 11h12l1 10H5L6 11z" />
+            <path d="M10 15v2m4-2v2" stroke-width="1.2" />
+          </svg></div>
+        <div class="pl-text">
+          <div class="pl-title">STREET LEVEL</div>
+          <div class="pl-stats">HP: 100–225 &nbsp;|&nbsp; ATK: 30–50 &nbsp;|&nbsp; DEF: 30–50 &nbsp;|&nbsp; MAG: 30–50
+            &nbsp;|&nbsp; SPD: 30–50</div>
+        </div>
+      </div>
+      <div class="pl-tier"
+        data-tooltip="Can damage or withstand the equivalent of a wall being destroyed. Clearly superhuman.">
+        <div class="pl-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+            stroke-width="1.5">
+            <rect x="2" y="4" width="20" height="6" rx="1" />
+            <rect x="2" y="14" width="20" height="6" rx="1" />
+            <line x1="8" y1="4" x2="8" y2="10" />
+            <line x1="14" y1="14" x2="14" y2="20" />
+          </svg></div>
+        <div class="pl-text">
+          <div class="pl-title">WALL LEVEL</div>
+          <div class="pl-stats">HP: 225–350 &nbsp;|&nbsp; ATK: 50–70 &nbsp;|&nbsp; DEF: 50–70 &nbsp;|&nbsp; MAG: 50–70
+            &nbsp;|&nbsp; SPD: 50–70</div>
+        </div>
+      </div>
+      <div class="pl-tier"
+        data-tooltip="Attacks and durability scale to destroying or surviving full building collapses. A major threat.">
+        <div class="pl-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+            stroke-width="1.5">
+            <rect x="4" y="3" width="16" height="18" rx="1" />
+            <line x1="9" y1="3" x2="9" y2="21" />
+            <line x1="15" y1="3" x2="15" y2="21" />
+            <line x1="4" y1="9" x2="20" y2="9" />
+            <line x1="4" y1="15" x2="20" y2="15" />
+          </svg></div>
+        <div class="pl-text">
+          <div class="pl-title">BUILDING LEVEL</div>
+          <div class="pl-stats">HP: 350–500 &nbsp;|&nbsp; ATK: 70–125 &nbsp;|&nbsp; DEF: 70–125 &nbsp;|&nbsp; MAG:
+            70–125 &nbsp;|&nbsp; SPD: 70–125</div>
+        </div>
+      </div>
+      <div class="pl-tier"
+        data-tooltip="Power that can devastate entire cities. A catastrophic, near-apocalyptic individual threat.">
+        <div class="pl-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+            stroke-width="1.5">
+            <rect x="2" y="11" width="4" height="10" />
+            <rect x="10" y="7" width="4" height="14" />
+            <rect x="18" y="4" width="4" height="17" />
+            <line x1="2" y1="21" x2="22" y2="21" />
+          </svg></div>
+        <div class="pl-text">
+          <div class="pl-title">CITY LEVEL</div>
+          <div class="pl-stats">HP: 500–850 &nbsp;|&nbsp; ATK: 125–200 &nbsp;|&nbsp; DEF: 125–200 &nbsp;|&nbsp; MAG:
+            125–200 &nbsp;|&nbsp; SPD: 125–200</div>
+        </div>
+      </div>
+      <div class="pl-tier"
+        data-tooltip="Can crack or move mountains. Planetary-scale threat. Forces of nature themselves.">
+        <div class="pl-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+            stroke-width="1.5">
+            <path d="M2 20l7-10 4 5 3-4 6 9H2z" />
+          </svg></div>
+        <div class="pl-text">
+          <div class="pl-title">MOUNTAIN LEVEL</div>
+          <div class="pl-stats">HP: 850–1250 &nbsp;|&nbsp; ATK: 200–300 &nbsp;|&nbsp; DEF: 200–300 &nbsp;|&nbsp; MAG:
+            200–300 &nbsp;|&nbsp; SPD: 200–300</div>
+        </div>
+      </div>
+      <div class="pl-cap">CAPPED FOR NOW...</div>
+
+    </div>
+  </div>
+
+  <!-- TRAIT CODEX MODAL -->
+  <div id="trait-codex-overlay" onclick="closeTraitCodex()"></div>
+  <div id="trait-codex-modal">
+    <div id="trait-codex-header">
+      <span>TRAIT CODEX</span>
+      <div class="codex-rarity-legend">
+        <span class="codex-leg rar-common">COMMON 60%</span>
+        <span class="codex-leg rar-rare">RARE 30%</span>
+        <span class="codex-leg rar-epic">EPIC 18.4%</span>
+        <span class="codex-leg rar-legendary">LEGENDARY 1.5%</span>
+        <span class="codex-leg rar-mythic">MYTHIC 0.1%</span>
+        <span class="codex-leg rar-hexxed">HEXXED 0.02%</span>
+        <span class="codex-leg duality-leg-pill"><span class="du-pill-glitch" data-h="HEAVENLY" data-hf="HELLFORGED">HELLFORGED</span> 0.01%</span>
+        <span class="codex-leg rar-determined det-leg-pill">DETERMINED 0.005%</span>
+      </div>
+      <button class="btn-info" onclick="closeTraitCodex()">✕</button>
+    </div>
+    <div id="trait-codex-body">
+      <!-- Codex sections injected via JS -->
+    </div>
+  </div>
+
+  <!-- TRAIT ROLL MODAL -->
+  <div id="trait-roll-overlay">
+    <div id="trait-roll-stage">
+      <div id="pity-display">
+        <div id="pity-label">PITY &nbsp;<span id="pity-count">0</span> / 100</div>
+        <div id="pity-track"><div id="pity-fill"></div></div>
+      </div>
+      <div class="hand-title" id="roll-phase-title">DRAWING YOUR HAND...</div>
+      <div class="hand-sub" id="roll-phase-sub">&nbsp;</div>
+      <div id="trait-hand-cards" class="hand-cards"></div>
+      <div class="hand-actions" id="roll-phase-actions">
+        <button class="btn" onclick="closeTraitRoll(true)">CANCEL</button>
+        <button class="btn accent" id="reroll-hand-btn" onclick="rerollHand()">REROLL HAND</button>
+        <button class="btn" id="auto-roll-btn" onclick="toggleAutoRoll()">AUTO: OFF</button>
+      </div>
+      <div id="auto-roll-settings" style="display:none;">
+        <span class="ar-label">STOP AT</span>
+        <div class="ar-rar-group">
+          <button class="ar-rar-btn" data-rar="rare"      onclick="setAutoRollRarity('rare')">RARE</button>
+          <button class="ar-rar-btn" data-rar="epic"      onclick="setAutoRollRarity('epic')">EPIC</button>
+          <button class="ar-rar-btn active" data-rar="legendary" onclick="setAutoRollRarity('legendary')">LEGENDARY</button>
+          <button class="ar-rar-btn" data-rar="mythic"   onclick="setAutoRollRarity('mythic')">MYTHIC</button>
+        </div>
+        <div class="ar-divider"></div>
+        <button class="ar-shimmy-btn active" id="ar-shimmy-btn" onclick="toggleAutoRollShimmy()">✦ SHIMMY</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CULTIVATION / SCALING MODAL -->
+  <div id="cultivation-overlay" onclick="closeCultivationWindow()"></div>
+  <div id="cultivation-modal">
+    <div id="cultivation-header">
+      <span><span id="cult-title-name">CULTIVATION</span></span>
+      <button class="btn-info" onclick="closeCultivationWindow()">✕</button>
+    </div>
+    <div id="cultivation-body">
+      <!-- Cultivation content injected via JS -->
+    </div>
+  </div>
+
+
+
+  <!-- GOLD / TREASURY MODAL -->
+  <div id="gold-overlay" onclick="closeGoldManager()"></div>
+  <div id="gold-modal">
+    <div id="gold-modal-header">
+      <span>TREASURY</span>
+      <button class="btn-info" onclick="closeGoldManager()">✕</button>
+    </div>
+    <div id="gold-modal-body">
+      <div id="gold-balance-wrap">
+        <div id="gold-balance-label">BALANCE</div>
+        <div id="gold-balance-amount">0 G</div>
+      </div>
+      <div id="gold-controls">
+        <div class="field">
+          <label>AMOUNT</label>
+          <input type="number" id="gold-input" min="0" step="1" placeholder="0" class="stat-num-input" style="width:100%;font-size:12px;" />
+        </div>
+        <div class="field">
+          <label>NOTE (OPTIONAL)</label>
+          <input type="text" id="gold-note" placeholder="e.g. Bought a sword" maxlength="80"
+            style="width:100%;background:var(--input-bg);color:var(--fg);border:1px solid #333;font-family:var(--font-main);font-size:8px;padding:8px;letter-spacing:1px;" />
+        </div>
+        <div id="gold-action-btns">
+          <button class="btn success" onclick="transactGold(1)">+ ADD</button>
+          <button class="btn danger" onclick="transactGold(-1)">- REMOVE</button>
+        </div>
+      </div>
+      <div id="gold-history-wrap">
+        <div id="gold-history-label">TRANSACTION HISTORY</div>
+        <div id="gold-history-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="global-tooltip"></div>
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+  <!-- Hidden audio element for theme music (must be before script.js) -->
+  <audio id="theme-audio" preload="auto" loop style="display:none;"></audio>
+  <!-- Hidden file inputs (must be before script.js) -->
+  <input type="file" id="form-avatar-file" accept="image/*" onchange="handleFormAvatarUpload(event)" style="display:none;">
+  <input type="file" id="theme-file-input" accept="audio/*" style="display:none;" onchange="onThemeFileSelected(this)">
+  <input type="file" id="voiceclaim-file-input" accept="audio/*" style="display:none;" onchange="onVoiceClaimFileSelected(this)">
+
+  <script src="traits.js?v=1"></script>
+  <script src="script.js?v=94"></script>
+
+  <!-- ── Character Chat Modal ────────────────────────────── -->
+  <div id="char-chat-overlay" onclick="closeCharChat()"></div>
+  <div id="char-chat-modal">
+    <div id="chat-hd">
+      <div id="chat-hd-info">
+        <div id="chat-recip-dot"></div>
+        <div>
+          <div id="chat-recip-label">MESSAGES FOR</div>
+          <div id="chat-recip-name">CHARACTER</div>
+        </div>
+      </div>
+      <button class="chat-close-btn" onclick="closeCharChat()">✕</button>
+    </div>
+    <div id="chat-body">
+      <div id="chat-sidebar">
+        <div id="chat-sidebar-hd">CONVERSATIONS</div>
+        <div id="chat-conv-list"></div>
+      </div>
+      <div id="chat-main">
+        <div id="chat-messages"></div>
+        <div id="chat-input-row">
+          <span class="chat-as-label">AS</span>
+          <select id="chat-sender-sel" onchange="setChatSender(this.value)">
+            <option value="">-- SELECT --</option>
+          </select>
+          <input id="chat-msg-input" type="text" maxlength="500"
+            placeholder="TYPE A MESSAGE..."
+            onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChatMsg();}"/>
+          <button class="btn accent" id="chat-send-btn" onclick="sendChatMsg()">SEND</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Theme music mini-player bar (bottom of screen, only visible when playing) -->
+  <div id="theme-bar">
+    <button id="theme-bar-playpause" onclick="toggleThemePlayback()" title="Play / Pause">&#9654;</button>
+    <div id="theme-bar-eq"><span></span><span></span><span></span><span></span></div>
+    <div id="theme-bar-info" onclick="switchTabById('music')" title="Open Music tab" style="cursor:pointer;">
+      <span id="theme-bar-title"></span>
+      <span id="theme-bar-char"></span>
+    </div>
+    <span id="theme-bar-vol-label">70</span>
+    <input type="range" id="theme-bar-volume" min="0" max="100" value="70"
+           oninput="setThemeVolume(+this.value)" title="Volume" />
+    <button id="theme-bar-bg" onclick="toggleKeepPlaying()" title="Keep playing when tab is hidden (off by default)">BG</button>
+    <button id="theme-bar-stop" onclick="stopThemeMini()" title="Hide player (theme stays assigned)">&#x2715;</button>
+  </div>
+
+</body>
+
+</html>
